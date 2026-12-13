@@ -92,3 +92,7 @@ Use the [matrix](traceability_matrix.csv) for test IDs. A future evidence index 
 ## Block 16 implementation status (13 December 2026)
 
 The [development workflow](logistic_regression.md) adds binary evaluation in core metrics, declarations and selection in research protocol, sequential fold evaluation in training and exclusive aggregate storage in results. The research CLI exposes only `develop-lr` for this workflow. Private runs live in ignored `benchmarks/work/development/<run-id>/`. The three new test modules cover metrics, development and CLI composition. The LR fixture uses the pinned alpha API. All later lifecycle actions in the catalogue remain planned.
+
+## Block 17 implementation status (14 December 2026)
+
+The fixed research commands are now `develop-lr` and `develop-dt`. Protocol owns the [DT design](decision_tree.md) and structural checks. Training binds the classifier and inspects fitted metadata. Results adds a DT-only field to successful attempts and checks the marker after writing. See `tests/unit/test_decision_tree.py` and the extended `test_development_cli.py`. The RF pipeline factory remains available for component tests only.

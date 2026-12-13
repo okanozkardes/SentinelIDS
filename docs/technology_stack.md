@@ -62,3 +62,7 @@ The pinned Windows environment used for Blocks 15.14–15.15: CPython 3.12.16, N
 ## Block 16 dependency note (13 December 2026)
 
 The sequential evaluator directly uses threadpoolctl 3.8.0 to limit and inspect supported numerical pools. This adds its existing requirements pin to project dependencies. Scikit-learn 1.10.0 supplies the verified LR alpha interface. No pin or estimator family has changed. See the local archived report `block16_work_validation_report.md` for the tested environment and outstanding checks.
+
+## Block 17 dependency note (14 December 2026)
+
+The [DT registration](decision_tree.md) requires the verified scikit-learn 1.10.0 keyword-only API, including `categorical_features=None` and `monotonic_cst=None`. It consumes the existing CSR pipeline, joblib state check and threadpoolctl limit. No dependency or version changed.

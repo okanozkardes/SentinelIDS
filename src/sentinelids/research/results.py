@@ -92,6 +92,7 @@ def _record(a, fold):
     return dict(
         code=a.code,
         fold_id=a.fold_id,
+        **({"tree": asdict(a.tree)} if a.tree is not None else {}),
         params=dict(a.params),
         fit_seconds=a.fit_seconds,
         score_seconds=a.score_seconds,
@@ -277,5 +278,12 @@ class Run:
         )
         self._verify()
         self._put("COMPLETE", (self._files["manifest.json"] + "\n").encode("ascii"))
+        try:
+            self._verify()
+        except (OSError, KeyboardInterrupt):
+            # Only withdraw the marker we just published in this exclusive run.
+            (self.path / "COMPLETE").unlink(missing_ok=True)
+            self._files.pop("COMPLETE")
+            raise
         self._closed = True
         return choice

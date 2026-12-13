@@ -4,6 +4,7 @@ import inspect
 import warnings
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from numbers import Integral
 from time import perf_counter
 
 import joblib
@@ -23,14 +24,20 @@ from sentinelids.core.preprocessing import SentinelPreprocessor, validate_model_
 
 from .dataset import TrainingDataset
 from .protocol import (
+    DT,
     LR,
     N_FOLDS,
     Attempt,
     Candidate,
     Development,
     ProtocolError,
+    TreeDiagnostics,
     ValidationFold,
+    exact_settings,
     summarize_folds,
+    validate_dt_candidate,
+    validate_registration,
+    validate_tree,
 )
 
 _CLASSIFIERS = {
@@ -66,6 +73,14 @@ def _lr_factory(candidate):
     return LogisticRegression(**dict(candidate.settings))
 
 
+def _dt_factory(candidate):
+    validate_dt_candidate(candidate)
+    return DecisionTreeClassifier(**dict(candidate.settings))
+
+
+DT_FAMILY = Registration(DT, _dt_factory)
+# The unweighted unrestricted candidate overrides only the constructor seed.
+_DT_DEFAULTS = dict(DT.candidates[0].settings) | {"random_state": None}
 LR_FAMILY = Registration(LR, _lr_factory)
 _LR_DEFAULTS = dict(
     alpha=1.0,
@@ -87,17 +102,22 @@ _LR_DEFAULTS = dict(
 def registered_parameters(registration: Registration):
     """Fail before scoring if the supplied probe and installed API diverge."""
     plan = registration.plan
-    if plan.family == "lr":
-        signature = inspect.signature(LogisticRegression).parameters
-        defaults = {k: v.default for k, v in signature.items()}
-        if (
-            sklearn.__version__ != "1.10.0"
-            or defaults != _LR_DEFAULTS
-            or any(type(v) is not type(_LR_DEFAULTS[k]) for k, v in defaults.items())
-            or any(p.kind != inspect.Parameter.KEYWORD_ONLY for p in signature.values())
-            or plan != LR
-        ):
-            raise ProtocolError("Unsupported LR declaration or estimator API.")
+    validate_registration(plan)
+    if plan.family == "dt":
+        if registration.factory is not _dt_factory:
+            raise ProtocolError("Unregistered DT factory.")
+        estimator, expected = DecisionTreeClassifier, _DT_DEFAULTS
+    else:
+        estimator, expected = LogisticRegression, _LR_DEFAULTS
+    signature = inspect.signature(estimator).parameters
+    defaults = {k: v.default for k, v in signature.items()}
+    if (
+        sklearn.__version__ != "1.10.0"
+        or defaults != expected
+        or any(type(v) is not type(expected[k]) for k, v in defaults.items())
+        or any(p.kind != inspect.Parameter.KEYWORD_ONLY for p in signature.values())
+    ):
+        raise ProtocolError("Unsupported estimator API.")
     result = {}
     for c in plan.candidates:
         model = registration.factory(c)
@@ -109,7 +129,7 @@ def registered_parameters(registration: Registration):
             not settings.items() <= params.items()
             or any(type(params[k]) is not type(v) for k, v in settings.items())
             or params.get("n_jobs") not in (None, 1)
-            or (plan.family == "lr" and params != (_LR_DEFAULTS | settings))
+            or params != (expected | settings)
         ):
             raise ProtocolError("Unsupported estimator parameters.")
         result[c.code] = tuple(sorted(params.items()))
@@ -162,9 +182,25 @@ def _safe_warning(item):
     return name, WARNING_TEXT[name]
 
 
+def _tree_diagnostics(model, limit, train_rows):
+    tree = model.tree_
+    nodes, depth, leaves = tree.node_count, tree.max_depth, tree.n_leaves
+    reported_depth, reported_leaves = model.get_depth(), model.get_n_leaves()
+    values = (nodes, depth, leaves, reported_depth, reported_leaves)
+    if (
+        any(not isinstance(v, Integral) or isinstance(v, bool) for v in values)
+        or depth != reported_depth
+        or leaves != reported_leaves
+    ):
+        raise ProtocolError("Invalid fitted tree metadata.")
+    stats = TreeDiagnostics(int(nodes), int(depth), int(leaves))
+    validate_tree(stats, limit, train_rows)
+    return stats
+
+
 def _attempt(d, fold, registration, c, expected):
     family = registration.plan.family
-    fit_time = score_time = iterations = None
+    fit_time = score_time = iterations = tree = None
     measures = ()
     failure = None
     stage = "construction"
@@ -174,7 +210,9 @@ def _attempt(d, fold, registration, c, expected):
             pipe = build_model_pipeline(family, registration.factory(c))
             model = pipe.named_steps["classifier"]
             stage = "parameters"
-            if tuple(sorted(model.get_params(deep=False).items())) != expected:
+            if not exact_settings(
+                tuple(sorted(model.get_params(deep=False).items())), expected
+            ):
                 raise ProtocolError("Factory drift.")
             stage = "fit"
             train = fold.train_indices
@@ -199,6 +237,14 @@ def _attempt(d, fold, registration, c, expected):
                 iterations = int(n[0])
                 if iterations >= model.max_iter:
                     failure = "budget"
+            elif family == "dt":
+                stage = "parameters"
+                if not exact_settings(
+                    tuple(sorted(model.get_params(deep=False).items())), expected
+                ):
+                    raise ProtocolError("Fitted parameter drift.")
+                stage = "tree"
+                tree = _tree_diagnostics(model, dict(expected)["max_depth"], len(train))
             if not failure and not any(
                 issubclass(w.category, ConvergenceWarning) for w in captured
             ):
@@ -239,6 +285,7 @@ def _attempt(d, fold, registration, c, expected):
         notices,
         failure,
         () if failure else measures,
+        tree=None if failure else tree,
     )
 
 

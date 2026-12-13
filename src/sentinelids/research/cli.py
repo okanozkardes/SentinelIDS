@@ -1,4 +1,4 @@
-"""Sole research composition entry point for Block 16 development."""
+"""Sole research composition entry point for LR and DT development."""
 
 import os
 import platform
@@ -29,6 +29,26 @@ _VERSIONS = {
 }
 _SHAPE = (175341, 42)
 _ATTACKS = 119341
+_GROUPS = (101040, 74301, 9748, 229)
+_BASELINES = {
+    "lr": "d9894c12c661e930340cc67187819f07b6e3c253",
+    "dt": "352d21e12ef8aadc7d3c5b8440cd553910991ffa",
+}
+
+
+def _group_inventory(d):
+    """Count distinct groups, repeat rows, repeated groups and label conflicts."""
+    first = {}
+    repeated = set()
+    conflicting = set()
+    for key, label in zip(d.group_ids, d.target, strict=True):
+        if key in first:
+            repeated.add(key)
+            if first[key] != label:
+                conflicting.add(key)
+        else:
+            first[key] = label
+    return len(first), len(d.target) - len(first), len(repeated), len(conflicting)
 
 
 def _root():
@@ -41,7 +61,7 @@ def _root():
     return root
 
 
-def _preflight():
+def _preflight(registration):
     versions = {
         "python": platform.python_version(),
         "numpy": numpy.__version__,
@@ -53,7 +73,8 @@ def _preflight():
     }
     if versions != _VERSIONS:
         raise protocol.ProtocolError("Incompatible development environment.")
-    training.registered_parameters(training.LR_FAMILY)
+    training.registered_parameters(registration)
+    family = registration.plan.family
     package = Path(__file__).resolve().parents[1]
     sources = {
         file.relative_to(package).as_posix(): sha256(file.read_bytes()).hexdigest()
@@ -72,15 +93,15 @@ def _preflight():
             ram_gib_approx=7.24,
             source="Block 15 operator report, not measured here",
         ),
-        baseline="d9894c12c661e930340cc67187819f07b6e3c253",
+        baseline=_BASELINES[family],
         source_sha256=sources,
         schema_version=SCHEMA_VERSION,
-        lr_random_state_used_by_lbfgs=False,
+        **({"lr_random_state_used_by_lbfgs": False} if family == "lr" else {}),
     )
 
 
-def _report(attempts, choice):
-    for c in protocol.LR.candidates:
+def _report(plan, attempts, choice):
+    for c in plan.candidates:
         rows = [a for a in attempts if a.code == c.code]
         good = sum(a.failure is None for a in rows)
         fit = sum(a.fit_seconds or 0 for a in rows)
@@ -89,11 +110,19 @@ def _report(attempts, choice):
         print(
             f"{c.code} {status} {good}/{protocol.N_FOLDS} fit={fit:.3f}s predict={score:.3f}s"
         )
+        trees = [a.tree for a in rows if a.tree is not None]
+        if trees:
+            print(
+                c.code,
+                "tree by successful fold (nodes, depth, leaves)",
+                [(t.node_count, t.max_depth, t.n_leaves) for t in trees],
+            )
     if choice is not None:
         code = choice["code"]
         values = dict(next(a.params for a in attempts if a.code == code))
+        key = "max_depth" if plan.family == "dt" else "alpha"
         print(
-            f"PROVISIONAL training validation {code} alpha={values['alpha']} "
+            f"PROVISIONAL training validation {code} {key}={values[key]} "
             f"class_weight={values['class_weight']} threshold={choice['threshold']}"
         )
         print(
@@ -108,9 +137,16 @@ def _report(attempts, choice):
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
-    if args != ["develop-lr"]:
-        print("Usage: python -m sentinelids.research.cli develop-lr\nexit=2")
+    if args == ["develop-lr"]:
+        registration = training.LR_FAMILY
+    elif args == ["develop-dt"]:
+        registration = training.DT_FAMILY
+    else:
+        print(
+            "Usage: python -m sentinelids.research.cli {develop-lr|develop-dt}\nexit=2"
+        )
         return 2
+    plan = registration.plan
     start = perf_counter()
     run = choice = None
     attempts = []
@@ -120,7 +156,7 @@ def main(argv=None):
         root = _root()
         run = results.Run(root)
         print("Run", run.path.name, flush=True)
-        environment = _preflight()
+        environment = _preflight(registration)
         print("API OK", environment["versions"], flush=True)
         stage = "training"
         d = dataset.load_training_data(root)
@@ -129,6 +165,7 @@ def main(argv=None):
             or d.schema_version != "1.0"
             or d.predictors.shape != _SHAPE
             or int(d.target.sum()) != _ATTACKS
+            or (plan.family == "dt" and _group_inventory(d) != _GROUPS)
         ):
             raise protocol.ProtocolError("Unexpected training identity.")
         stage = "folds"
@@ -140,12 +177,10 @@ def main(argv=None):
             raise protocol.ProtocolError("Unexpected fold digest.")
         print("Training and folds OK", d.dataset_sha256, membership, flush=True)
         stage = "design"
-        run.begin(
-            training.LR_FAMILY, summaries, d.dataset_sha256, membership, environment
-        )
+        run.begin(registration, summaries, d.dataset_sha256, membership, environment)
         stage = "evaluation"
         for a in training.evaluate_folds(
-            d, folds, training.LR_FAMILY, membership_sha256=membership
+            d, folds, registration, membership_sha256=membership
         ):
             run.append(a)
             attempts.append(a)
@@ -155,7 +190,7 @@ def main(argv=None):
                 print(a.code, a.fold_id, "FAILED", a.failure, flush=True)
             if a.fold_id == protocol.N_FOLDS:
                 print(a.code, "attempts recorded", flush=True)
-        if len(attempts) != len(protocol.LR.candidates) * protocol.N_FOLDS or any(
+        if len(attempts) != len(plan.candidates) * protocol.N_FOLDS or any(
             a.failure for a in attempts
         ):
             stage = "incomplete"
@@ -172,7 +207,7 @@ def main(argv=None):
                 run.fail(stage)
             except (OSError, ValueError):
                 print("Failure ledger unavailable. Preserve the incomplete directory.")
-    _report(attempts, choice)
+    _report(plan, attempts, choice)
     if run is not None:
         print("Results", run.path)
     print(f"elapsed={perf_counter() - start:.3f}s exit={code}")

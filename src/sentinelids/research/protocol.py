@@ -300,6 +300,83 @@ def _lr_candidates():
 LR = Development("lr", _lr_candidates(), (0.3, 0.4, 0.5, 0.6, 0.7))
 
 
+# Include all effective parameters, including the pinned categorical API.
+def _dt_candidates():
+    grid = [
+        (depth, weight) for weight in (None, "balanced") for depth in (None, 12, 24)
+    ]
+    for i, (depth, weight) in enumerate(grid, 1):
+        settings = dict(
+            criterion="gini",
+            splitter="best",
+            max_depth=depth,
+            min_samples_split=2,
+            min_samples_leaf=1,
+            min_weight_fraction_leaf=0.0,
+            max_features=None,
+            random_state=42,
+            max_leaf_nodes=None,
+            min_impurity_decrease=0.0,
+            class_weight=weight,
+            ccp_alpha=0.0,
+            monotonic_cst=None,
+            categorical_features=None,
+        )
+        yield Candidate(f"DT{i:02d}", tuple(sorted(settings.items())))
+
+
+DT = Development("dt", tuple(_dt_candidates()), (0.3, 0.4, 0.5, 0.6, 0.7))
+
+
+def exact_settings(actual, expected):
+    """Require the canonical pairs and scalar types (True == 1 == 1.0)."""
+    return actual == expected and all(
+        type(v) is type(w) for (_, v), (_, w) in zip(actual, expected, strict=True)
+    )
+
+
+def validate_dt_candidate(candidate: Candidate):
+    ref = next((c for c in DT.candidates if c.code == candidate.code), None)
+    if ref is None or not exact_settings(candidate.settings, ref.settings):
+        raise ProtocolError("Unknown DT configuration.")
+
+
+def validate_registration(plan: Development):
+    """Generic declarations do not themselves authorize development."""
+    fixed = {"lr": LR, "dt": DT}.get(plan.family)
+    if (
+        fixed is None
+        or plan != fixed
+        or any(
+            not exact_settings(c.settings, ref.settings)
+            for c, ref in zip(plan.candidates, fixed.candidates, strict=True)
+        )
+    ):
+        raise ProtocolError("Unregistered development design.")
+
+
+@dataclass(frozen=True, slots=True)
+class TreeDiagnostics:
+    node_count: int
+    max_depth: int
+    n_leaves: int
+
+
+def validate_tree(tree: TreeDiagnostics, limit: int | None, train_rows: int):
+    """A full binary tree at depth h has h+1 through 2**h leaves."""
+    if type(tree) is not TreeDiagnostics:
+        raise ProtocolError("Missing tree diagnostics.")
+    nodes, depth, leaves = tree.node_count, tree.max_depth, tree.n_leaves
+    if (
+        any(type(n) is not int for n in (nodes, depth, leaves))
+        or not 1 <= leaves <= train_rows
+        or nodes != 2 * leaves - 1
+        or not (leaves - 1).bit_length() <= depth < leaves
+        or (limit is not None and depth > limit)
+    ):
+        raise ProtocolError("Inconsistent tree diagnostics.")
+
+
 @dataclass(frozen=True, slots=True)
 class Attempt:
     code: str
@@ -311,11 +388,13 @@ class Attempt:
     warnings: tuple[tuple[str, str], ...]
     failure: str | None
     measures: tuple[Measurement, ...]
+    tree: TreeDiagnostics | None = None
 
 
 def validate_design(plan: Development, folds: tuple[FoldSummary, ...]):
-    """Reject a reduced LR grid or inconsistent fold support at reporting boundaries."""
-    if (plan.family == "lr" and plan != LR) or len(folds) != N_FOLDS:
+    """Reject a modified grid or inconsistent fold support at reporting boundaries."""
+    validate_registration(plan)
+    if len(folds) != N_FOLDS:
         raise ProtocolError("Unregistered development design.")
     rows = sum(f.validation_rows for f in folds)
     attacks = sum(f.validation_attacks for f in folds)
@@ -336,6 +415,20 @@ def validate_design(plan: Development, folds: tuple[FoldSummary, ...]):
 
 def validate_attempt(a: Attempt, c: Candidate, fold: FoldSummary, plan: Development):
     """Bind each aggregate to its configured fit and audited validation support."""
+    if plan.family == "dt":
+        validate_registration(plan)
+        validate_dt_candidate(c)
+        if (
+            not exact_settings(a.params, c.settings)
+            or a.iterations is not None
+            or a.failure in ("iterations", "budget")
+            or (a.failure is not None and a.tree is not None)
+        ):
+            raise ProtocolError("Invalid DT evidence.")
+        if a.failure is None:
+            validate_tree(a.tree, dict(c.settings)["max_depth"], fold.train_rows)
+    elif a.tree is not None or a.failure == "tree":
+        raise ProtocolError("Unexpected tree diagnostics.")
     if (
         a.code != c.code
         or type(a.fold_id) is not int
@@ -343,6 +436,7 @@ def validate_attempt(a: Attempt, c: Candidate, fold: FoldSummary, plan: Developm
         or a.failure
         not in (
             None,
+            "tree",
             "construction",
             "fit",
             "iterations",

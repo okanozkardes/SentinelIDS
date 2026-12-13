@@ -229,3 +229,7 @@ The shared preprocessing module and training-only loader, grouped fold audit and
 ## Block 16 development boundary (13 December 2026)
 
 The research CLI now implements training-only LR development through the existing grouped split and pipeline factories. Shared metrics live in the core. Private aggregate runs use CSV and JSON with a final completion marker. No result index, release approval, refit, freeze or final scoring path is enabled. See [LR development](logistic_regression.md) for decision order, failure handling and evidence.
+
+## Block 17 development boundary (14 December 2026)
+
+The offline CLI admits [Decision Tree development](decision_tree.md) alongside LR. Both use the same verified training loader, grouped validation, metrics, provisional selection and private run writer. DT adds aggregate tree diagnostics. No research data enter the application and no release, freeze or final scoring interface is enabled.
