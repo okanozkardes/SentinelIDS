@@ -1,0 +1,55 @@
+// SentinelIDS | Design proposal | Print at 136 mm wide.
+// Coordinates and edge control points in pt. Use neato -n2 (preserves routing).
+// neato -n2 -Tsvg data_flow_diagram.dot -o data_flow_diagram.svg
+// inkscape data_flow_diagram.svg --export-dpi=600 --export-filename=data_flow_diagram.png
+digraph SentinelIDS {
+  graph [layout=neato, bgcolor="white", pad="0.035", margin=0, outputorder=edgesfirst, overlap=true, splines=line];
+  node [shape=box, fixedsize=true, margin=0, style=filled, fillcolor="white", color="black", fontname="Liberation Sans", fontsize=9, penwidth=0.85];
+  edge [color="black", penwidth=0.95, arrowsize=0.70, arrowhead=normal];
+  stage [pos="190,490!", width=5.277778, height=0.263889, label=<<B>A    Research records   /   Prepared UNSW-NB15 split</B>>, fillcolor="#E3E3E3", penwidth=0];
+  storeTrain [pos="59,446!", width=1.444444, height=0.472222, label=<<B>Training data</B><BR/>Verified file<BR/>Predictors and labels>, peripheries=2];
+  dev [pos="190,446!", width=1.555556, height=0.583333, label=<<B>Fit and validate</B><BR/>Fit on training folds<BR/>Select on validation>];
+  freeze [pos="321,446!", width=1.611111, height=0.583333, label=<<B>Freeze protocol</B><BR/>Choices, rules, seeds<BR/>and split identifiers>];
+  storeTrain -> dev [pos="e,134.0,446 115,446 115,446 128,446 128,446"];
+  dev -> freeze [pos="e,263.0,446 246,446 246,446 257,446 257,446"];
+  storeTest [pos="59,383!", width=1.444444, height=0.472222, label=<<B>Locked test data</B><BR/>Verified file<BR/>Final scoring only>, peripheries=2];
+  score [pos="190,383!", width=1.555556, height=0.583333, label=<<B>Final evaluation</B><BR/>Same rows per model<BR/>Transform only, score>];
+  refit [pos="321,383!", width=1.611111, height=0.583333, label=<<B>Refit on full train</B><BR/>Fitted preprocessing<BR/>and LR, DT, RF>];
+  storeTest -> score [pos="e,134.0,383 115,383 115,383 128,383 128,383"];
+  refit -> score [pos="e,246.0,383 263,383 263,383 252,383 252,383"];
+  freeze -> refit [pos="e,321,404.0 321,425 321,425 321,410 321,410"];
+  raw [pos="59,320!", width=1.611111, height=0.583333, label=<<B>Statistics and plots</B><BR/>Paired summaries<BR/>Read-only UI extract>];
+  storeRaw [pos="190,320!", width=1.416667, height=0.472222, label=<<B>Raw run results</B><BR/>Counts, metrics, costs<BR/>Split and seed>, peripheries=2];
+  storeBundle [pos="321,320!", width=1.444444, height=0.472222, label=<<B>Approved bundle</B><BR/>Pipeline and rules<BR/>Separate hash record>, peripheries=2];
+  score -> storeRaw [pos="e,190,341.0 190,362 190,362 190,347 190,347"];
+  storeRaw -> raw [pos="e,117.0,320 135,320 135,320 123,320 123,320"];
+  refit -> storeBundle [pos="e,321,341.0 321,362 321,362 321,347 321,347"];
+  B [pos="120,276!", width=3.305556, height=0.263889, label=<<B>B    Local analysis   /   Session data</B>>, fillcolor="#E3E3E3", penwidth=0];
+  upload [pos="59,236!", width=1.611111, height=0.500000, label=<<B>Uploaded CSV</B><BR/>Untrusted flow rows<BR/>Optional labels>];
+  check [pos="190,236!", width=1.555556, height=0.500000, label=<<B>TB1   /   Validate</B><BR/>Bound and parse<BR/>Separate labels>];
+  verify [pos="321,236!", width=1.611111, height=0.500000, label=<<B>TB2   /   Verify</B><BR/>Match trusted bytes<BR/>and environment>];
+  upload -> check [pos="e,134.0,236 117,236 117,236 128,236 128,236"];
+  storeBundle -> verify [pos="e,321,254.0 321,299 321,299 321,260 321,260"];
+  labels [pos="59,177!", width=1.611111, height=0.555556, label=<<B>Optional evaluation</B><BR/>Valid labels and explicit<BR/>request required>];
+  classify [pos="190,177!", width=1.555556, height=0.555556, label=<<B>Transform and infer</B><BR/>Use fitted steps only<BR/>Return attack scores>];
+  verified [pos="321,177!", width=1.611111, height=0.555556, label=<<B>Verified model</B><BR/>Fitted preprocessing<BR/>and selected classifier>];
+  verify -> verified [pos="e,321,197.0 321,218 321,218 321,203 321,203"];
+  verified -> classify [pos="e,246.0,177 263,177 263,177 252,177 252,177"];
+  check -> classify [pos="e,190,197.0 190,218 190,218 190,203 190,203"];
+  check -> labels [pos="e,59,197 151,218 151,218 151,207 151,207 151,207 59,207 59,207 59,207 59,203 59,203"];
+  alerts [pos="59,114!", width=1.611111, height=0.555556, label=<<B>Alerts</B><BR/>One per attack row<BR/>Run, row and model>];
+  pred [pos="190,114!", width=1.555556, height=0.555556, label=<<B>Predictions</B><BR/>Row key, label, score<BR/>Session only by default>];
+  xai [pos="321,114!", width=1.611111, height=0.555556, label=<<B>RF explanations</B><BR/>Local or sampled SHAP<BR/>Session only>];
+  classify -> pred [pos="e,190,134.0 190,157 190,157 190,140 190,140"];
+  pred -> alerts [pos="e,117.0,114 134,114 134,114 123,114 123,114"];
+  pred -> xai [pos="e,263.0,114 246,114 246,114 257,114 257,114"];
+  pred -> labels [pos="e,117,168 146,134 146,134 146,146 146,146 146,146 125,146 125,146 125,146 125,168 125,168 125,168 123,168 123,168"];
+  storeOut [pos="59,45!", width=1.444444, height=0.500000, label=<<B>TB3   /   Export</B><BR/>Selected results<BR/>Opt-in only>, peripheries=2];
+  storeAudit [pos="190,45!", width=1.416667, height=0.500000, label=<<B>TB3   /   Audit</B><BR/>Private rotated logs<BR/>Minimal metadata>, peripheries=2];
+  fail [pos="321,45!", width=1.611111, height=0.611111, label=<<B>Failure event</B><BR/>Rejected input or<BR/>processing error>];
+  alerts -> storeOut [pos="e,59,67.0 59,94 59,94 59,73 59,73", style=dashed];
+  pred -> storeOut [pos="e,99,67 147,94 147,94 147,81 147,81 147,81 99,81 99,81 99,81 99,73 99,73", style=dashed];
+  pred -> storeAudit [pos="e,190,67.0 190,94 190,94 190,73 190,73", style=dashed];
+  fail -> storeAudit [pos="e,245,45 263,45 263,45 251,45 251,45", style=dashed];
+  verified -> xai [pos="e,321,134.0 321,157 321,157 321,140 321,140"];
+}

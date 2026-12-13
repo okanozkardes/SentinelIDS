@@ -1,0 +1,84 @@
+# SentinelIDS | Proposed repository and interfaces
+
+**Block 10 of 52 · Design only · 13 December 2026**  
+This is a directory plan. None of the Python modules, workflows or runtime stores is delivered as implementation. Paths are relative to the repository unless identified as external. A public directory permits only reviewed contents. Empty private directories may be represented by instructions.
+
+## Repository map
+
+| Path | Responsibility | Publication rule |
+|---|---|---|
+| `src/sentinelids/` | Python package with core, research and application subpackages | Reviewed source only |
+| `data/` | Acquisition instructions, provenance format, synthetic example. Preserve authorized originals under `raw/` and private derived files under `work/`. | Only instructions and synthetic sample by default. Never assume redistribution rights. |
+| `models/` | Separate `staging/` and `approved/<release>/` bundles and schema sidecars | Instructions and manifest schema public. Ignore binaries, local references and background data. |
+| `benchmarks/` | Protocol documentation, public configs, command description, result schemas and reviewed `results/<run>/` raw measurement CSVs | Ignore `work/`, failed drafts, row-level predictions, indices and unreviewed exports. |
+| `tests/` | `unit/`, `integration/`, `security/`, `smoke/` and `fixtures/` | Benign generated cases and expected contract outputs only. No real traffic. |
+| `configs/` | Schema, resource and release policy templates. Research protocol selections reference a versioned benchmark config. | Exclude machine-specific settings, real secrets and active trust roots. |
+| `docs/` | Architecture, decisions, stack, figures, traceability, future operator and API guides | Reviewed documentation. This checkpoint delivers the design subset. |
+| `docker/` | Proposed Dockerfile and Compose definition with explicit loopback publishing and minimal mounts | Public recipes. Exclude host paths and private build context. |
+| `literature/` | Bibliographic keys, matrix, search and validation notes | Review metadata and copyright before publication. Keep third-party PDFs and archives private. |
+| `report/` | Chapter sources, reviewed tables and grayscale figures | Publish only authorized outputs. Exclude private drafts and licensed source files. |
+| `presentation/` | Defense slides and synthetic demonstration material | Review screenshots and identities before distribution. |
+| `.github/workflows/` | Build, lint, unit, integration, security, scan and smoke jobs | Reviewed action pins and least-privilege permissions. No restricted data or sensitive CI artifacts. |
+| `README.md` | Description, features, architecture, install, local use, data prerequisites, reproduction command, results, limitations, citation and license | State actual evidence status. Add measured results only when available. |
+| `requirements.txt` | Pinned runtime and research environment. Separate development constraints where useful. | Pending Block 11. Include reproducible resolution details. |
+| `LICENSE` and `CITATION.cff` | Approved code license and citation metadata aligned with tag and DOI | License choice and DOI pending. No license grant for third-party inputs. |
+| `.gitignore` and `.dockerignore` | Exclude local environment, raw inputs, intermediate files, binaries, private configuration, logs and exports | Also review tracked history, build context, CI caches and release attachments. Ignore rules alone cannot remove old content. |
+
+## Provisioning outside the repository
+
+The developer prepares research inputs and staged releases. A distinct approval step installs a protected trust record in an external `<trust-root>/` location. Keep its write permission separate from the artifact store and the runtime account. Expose only approved bundles, policy files and completed result extracts to the local UI, all read-only. Do not mount research data, staging or benchmark work areas into the UI container.
+
+Use a private OS application-data directory `<state>/audit/` and, if enabled, `<state>/exports/`. Restrict them to the intended local account. Limit the runtime write set to these locations and necessary bounded temporary state. Keep runtime data outside Git, image layers and synchronized public folders. Avoid network storage. The trusted research CLI uses a separate write profile.
+
+## Module catalogue and contracts
+
+All paths below are under `src/sentinelids/`. A package initializer, if used, only marks the package. It performs no loading, network access, fitting or registration. Records below are proposed logical types. See [architecture](architecture.md#data-contracts-and-persistence) for fields and invariants. No HTTP service contract is needed.
+
+### Shared core
+
+| Module | Input → output and responsibility | Failure owner |
+|---|---|---|
+| `core/contracts.py` | Define schema, release, batch, prediction, attribution, event, result and failure records. Check structural invariants. | Reject incompatible versions, missing fields and invalid enums. |
+| `core/validation.py` | Bounded stream plus policy → validated ordered predictors, generated row keys, separate optional target and digest. Shared raw schema, distinct UI and research limits. | Stop on parsing, policy, schema or resource violations. Return safe category and optional field code. |
+| `core/integrity.py` | Protected expected digest plus file or bounded byte buffer → digest match and verified identity. Stream large research inputs and preserve the same approved bytes for model loading. | Reject missing references, unsafe paths and mismatches before use. |
+| `core/scoring.py` | Checked fitted pipeline, ordered predictors and threshold → transformed batch and one prediction per input. Resolve class 1 from fitted classes. | Reject shape, class, non-finite or range violations for the entire run. |
+| `core/metrics.py` | Aligned binary labels, predictions and scores → counts, metrics and undefined reasons. No fitting or persistence. | Reject row mismatch. Mark zero denominators and unsupported AUC explicitly. |
+| `core/explanations.py` | Verified RF, fitted feature map, selected transformed rows and explanation policy → checked local contributions or sampled summary. | Refuse unsupported models, excessive samples, invalid axes and additivity failures. |
+
+### Research only
+
+| Module | Input → output and responsibility | Failure owner |
+|---|---|---|
+| `research/cli.py` | Approved arguments and profiles → staged run, freeze record, final evaluation or reproduction. Sole research composition entry point. | Stop on invalid stage transitions, missing prerequisites or any failed stage. Preserve failure record. |
+| `research/dataset.py` | Authorized partition descriptors → checked file identity and training records. Release test rows only to the frozen evaluator. | Stop on missing provenance, schema drift, target errors or changed digest. |
+| `research/eda.py` | Development training records → aggregate class, missingness, range, overlap and duplicate diagnostics. | Flag quality issues and hold policy-dependent analysis. No in-place edits. |
+| `research/protocol.py` | Training membership, seed and configuration → fold identifiers, selection rule and frozen specification. | Reject overlapping fold membership, forbidden features or incomplete freeze. |
+| `research/training.py` | Training folds and estimator parameters → fresh per-fold preprocessors, LR/DT/RF fits, validation reports and full-training refits. | Record convergence or fit failures. Never silently replace a failed candidate. |
+| `research/publish.py` | Fitted pipelines and metadata → versioned candidate bundles, digest inventory and approval request. | Abort incomplete publication. Cannot approve its own trust reference automatically. |
+| `research/benchmark.py` | Frozen specification, evaluation rows and fitted models → matched raw metrics, resource samples and separate explanation timings. | Stop on cohort drift or test access before freeze. Record unavailable measurements. |
+| `research/results.py` | Validated run records → new CSV/JSON set and reviewed read-only extract. | Refuse collisions, duplicate keys or partial writes. Publish completion only after validation. |
+| `research/statistics.py` | Matched run records → descriptive summaries, paired differences and permitted interval/test outputs. | Report insufficient pairs or unjustified inference explicitly. |
+| `research/figures.py` | Versioned summaries and raw measurement references → chapter tables, grayscale charts and source links. | Reject mixed partitions, ambiguous units or missing provenance. |
+
+### Application only
+
+| Module | Input → output and responsibility | Failure owner |
+|---|---|---|
+| `app/ui.py` | Streamlit entry, six page renderers, selected model, upload and explicit actions → local views through the session coordinator. | Render safe errors, empty states, limits and non-claims. Never render input as executable markup. |
+| `app/session.py` | Current session, run request and configured adapters → one committed snapshot. Own run IDs, process-wide busy guard, reset, label opt-in and audit lifecycle. | Invalidate stale state, discard incomplete work, translate failures, release busy guard on all exits. |
+| `app/artifacts.py` | Allowed model key and protected inventory → compatible verified fitted pipeline plus policy. No path parameter from the UI. | Fail closed before deserialization on provenance or byte mismatch. Check fitted structure before scoring. |
+| `app/alerts.py` | Prediction batch → unique attack-only alert records. | Reject duplicate keys or count mismatch. No response action. |
+| `app/audit.py` | Allowlisted event → private rotated JSON Lines record. | Raise a safe storage fault to the coordinator. No fallback dump of payload or exception. |
+| `app/export.py` | Explicit confirmed selection and run snapshot → controlled local CSV if enabled. | Refuse stale selections, illegal fields, hazardous text and path conflicts. Remove incomplete output. |
+| `app/benchmark_view.py` | Approved local run index → typed read-only benchmark view grouped by split. | Distinguish empty, incomplete, unsupported and integrity-failed sets. Never invoke the CLI. |
+
+## Import direction and change control
+
+1. Core contracts have no project dependencies. Core functions depend on contracts and approved libraries. None imports the UI, a research module or a storage adapter.
+2. Research and application are sibling packages. Each consumes the core independently. Cross-package exchange uses versioned files only. No runtime import from one sibling into the other.
+3. The research CLI composes research functions. The UI delegates actions to the session coordinator. View, artifact, audit, export and alert adapters return records or typed failures and never import the coordinator. Only the UI imports Streamlit.
+4. Changes to predictor order, class mapping, preprocessing, serialization, explanation output or result schema require a new version, compatibility review and matching fixtures. No implicit migration of a trusted release.
+
+## Planned checks and evidence locations
+
+Use the [matrix](traceability_matrix.csv) for test IDs. A future evidence index should map each ID to a commit, environment, fixture digest, expected and observed outcome, timestamp, redacted report and review decision. Test directories are responsibilities, not implemented test modules. CI can exercise synthetic end-to-end contracts, failure handling and security regressions. Record host permissions, network behavior, clean reruns and licensed-data evaluation separately where CI cannot reproduce them. Do not publish unredacted audit logs as evidence.

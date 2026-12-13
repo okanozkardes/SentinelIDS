@@ -1,0 +1,54 @@
+# SentinelIDS | Technology selection
+
+**Checkpoint 02 · Block 10 of 52 · 13 December 2026**  
+Design proposal for Section X.4.3. No environment has been resolved or tested. TBD denotes a pending pin or tool revision. Hosted services have no project-controlled package version. Record the service, workflow revision and release date when used.
+
+**Table X.3 Technology stack**
+
+| Layer | Technology / Library | Version | Justification |
+|---|---|---|---|
+| Runtime | Python | TBD | One language for the CLI, core and local UI. |
+| Tables | Pandas | TBD | Typed flow tables after strict CSV checks. |
+| Arrays | NumPy | TBD | Finite-value checks, class indexing and seeded sampling. |
+| Learning | Scikit-learn | TBD | Fitted pipelines for LR, DT and RF with shared metrics. |
+| Artifacts | joblib | TBD | Preserve fitted Python pipelines for approved local use. |
+| Explanation | SHAP | TBD | Inspect RF outputs by row and by sample. |
+| Interface | Streamlit | TBD | Six views in one local process. |
+| Figures | Matplotlib | TBD | Grayscale plots with vector output and distinct markers. |
+| UI charts | Plotly | TBD | Optional only if interactive filtering requires it. |
+| Resources | psutil | TBD | Optional process memory samples with stated limits. |
+| Tests | Pytest | TBD | Repeat fixtures across models and failure cases. |
+| Lint | Ruff | TBD | Check imports and code style in CI. |
+| Audit | pip-audit | TBD | Review known issues in resolved Python packages. |
+| History | Git | TBD | Associate results with a commit and tag. |
+| CI | GitHub Actions | TBD | Run build, lint, tests and scans on synthetic data. |
+| Packaging | Docker | TBD | Define a repeatable runtime and read-only mounts. |
+| Archive | Zenodo | N/A | Archive a reviewed release and record its DOI. |
+
+The two optional rows describe candidates. Exclude both from the minimal runtime unless justified. Here TBD for GitHub Actions means the action commit pins and runner selection. Use the template’s 9 pt Arial table text and light gray header (#D9D9D9) when typesetting. Repeat the header if a page break is necessary.
+
+## Dependency profiles
+
+- **Core and application.** Use explicit direct dependencies for imported packages, including joblib if selected. Use standard-library CSV parsing for bounded structural checks before constructing Pandas tables. Keep NumPy arrays in fitted feature order. Scikit-learn owns pipeline transformation and class metadata. Load SHAP only on the RF path. Prefer built-in tables and Matplotlib for the initial UI. No external chart scripts or network calls.
+- **Research.** Reuse the core with the same resolved numerical stack. Use a monotonic high-resolution clock for elapsed time and file length for bytes. A sampled process RSS maximum can miss spikes. Document interval, children and baseline, label it as sampled RSS and leave true peak unavailable unless supported. Use a predeclared statistical method, adding a direct dependency only if needed. Graphviz and Inkscape are documentation tools outside the detection runtime.
+- **Development and release.** Isolate Pytest, Ruff and pip-audit from the inference image. Linting does not establish application security. Run scans in a controlled build environment with advisory access, retain tool version, date, findings and dispositions. Do not run a network audit inside an offline analysis session. Pin workflow actions by reviewed commit, narrow token permissions and keep private data out of runners, caches and logs. Pin a supported image digest and record architecture. Containers do not guarantee numerical identity across machines.
+- **Storage.** The standard library supplies JSON, CSV, SHA-256, UUIDs and rotating log facilities. A directory of immutable-by-policy result sets suits one writer. SQLite is deferred. See [ADR-02 and ADR-03](architecture_decisions.md) for the persistence trade-offs.
+
+## Compatibility work reserved for Block 11
+
+Choose one supported interpreter, OS and CPU architecture. Resolve direct and transitive dependencies with reproducible pins and hashes. Check available wheels, numerical backends, SHAP and its compiled dependencies, Scikit-learn pipeline round trips, the RF class axis, Streamlit configuration semantics, and native versus container startup. Record smoke evidence in that later block before advertising any combination. Keep the training and loading versions aligned. Record data-dependent behavior and final additivity tolerances separately. No latency, compatibility or vulnerability scan result is available here.
+
+## Technical references for the design
+
+These are supplemental engineering sources consulted on 13 December 2026. They do not replace R01–R29 or establish compatibility. Recheck against the chosen versions and convert cited items to IEEE order in the manuscript.
+
+| Source | Design implication |
+|---|---|
+| [Scikit-learn, Common pitfalls](https://scikit-learn.org/stable/common_pitfalls.html) | Split before learning transformations and refit within training folds. |
+| [Scikit-learn, Model persistence](https://scikit-learn.org/stable/model_persistence.html) | Compare pickle-based loading, skops and ONNX. Reject untrusted artifacts and incompatible environments. |
+| [SHAP, TreeExplainer](https://shap.readthedocs.io/en/latest/generated/shap.TreeExplainer.html) | Set the perturbation mode explicitly and validate output shape, scale and background policy. |
+| [Streamlit, File uploader](https://docs.streamlit.io/develop/api-reference/widgets/st.file_uploader) · [Session State](https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state) · [Configuration](https://docs.streamlit.io/develop/api-reference/configuration/config.toml) | Treat file filters as hints. Plan for session loss on reconnect. Verify binding, telemetry, upload limits and redacted UI errors. |
+| [Docker, Port publishing](https://docs.docker.com/engine/network/port-publishing/) | Specify the host IP. Docker documents a same-L2 caveat for releases before 28.0.0. Review the actual engine and routing before acceptance. |
+| [OWASP, CSV Injection](https://owasp.org/www-community/attacks/CSV_Injection) | Avoid free text in exports. Quoting alone cannot guarantee safe spreadsheet interpretation. |
+| [PyPA, pip-audit](https://github.com/pypa/pip-audit) | A known-vulnerability scan has limited coverage. Record exceptions explicitly. |
+| [Zenodo, Archive a release](https://help.zenodo.org/docs/vcs/archive-software/vcs-upload/) | Verify the archived tag, contents and DOI at publication. |

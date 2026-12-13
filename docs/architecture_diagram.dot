@@ -1,0 +1,43 @@
+// SentinelIDS | Design proposal | Print at 136 mm wide.
+// Coordinates and edge control points in pt. Use neato -n2 (preserves routing).
+// neato -n2 -Tsvg architecture_diagram.dot -o architecture_diagram.svg
+// inkscape architecture_diagram.svg --export-dpi=600 --export-filename=architecture_diagram.png
+digraph SentinelIDS {
+  graph [layout=neato, bgcolor="white", pad="0.035", margin=0, outputorder=edgesfirst, overlap=true, splines=line];
+  node [shape=box, fixedsize=true, margin=0, style=filled, fillcolor="white", color="black", fontname="Liberation Sans", fontsize=9, penwidth=0.85];
+  edge [color="black", penwidth=0.95, arrowsize=0.70, arrowhead=normal];
+  research [pos="190,418!", width=5.277778, height=0.263889, label=<<B>01    Research and training   /   Offline command line</B>>, fillcolor="#E3E3E3", penwidth=0];
+  files [pos="59,379!", width=1.611111, height=0.500000, label=<<B>UNSW-NB15</B><BR/>Integrity and schema<BR/>Training partition>];
+  train [pos="190,379!", width=1.555556, height=0.500000, label=<<B>Development</B><BR/>EDA, fit and validate<BR/>Freeze LR, DT, RF>];
+  bench [pos="321,379!", width=1.611111, height=0.500000, label=<<B>Benchmark</B><BR/>Locked test after freeze<BR/>Statistics and figures>];
+  files -> train [pos="e,134.0,379 117,379 117,379 128,379 128,379"];
+  train -> bench [pos="e,263.0,379 246,379 246,379 257,379 257,379"];
+  storage [pos="82,337!", width=2.250000, height=0.263889, label=<<B>02    Approved releases</B>>, fillcolor="#E3E3E3", penwidth=0];
+  storeRef [pos="59,296!", width=1.444444, height=0.500000, label=<<B>Separate trust root</B><BR/>Approved manifest<BR/>Hashes and versions>, peripheries=2];
+  storeModels [pos="190,296!", width=1.444444, height=0.500000, label=<<B>Model store</B><BR/>Fitted pipelines<BR/>Read-only bundles>, peripheries=2];
+  storeResults [pos="321,296!", width=1.444444, height=0.500000, label=<<B>Result store</B><BR/>Run manifests<BR/>Read-only tables>, peripheries=2];
+  train -> storeModels [pos="e,190,318.0 190,361 190,361 190,324 190,324"];
+  bench -> storeResults [pos="e,321,318.0 321,361 321,361 321,324 321,324"];
+  verify [pos="124.5,239!", width=3.430556, height=0.500000, label=<<B>TB2   /   Verify before loading</B><BR/>Check digests, schema and compatibility<BR/>Load only the verified bytes>];
+  view [pos="321,239!", width=1.611111, height=0.500000, label=<<B>Benchmark page</B><BR/>Read published runs<BR/>Show split and status>];
+  storeRef -> verify [pos="e,59,257.0 59,274 59,274 59,263 59,263"];
+  storeModels -> verify [pos="e,190,257.0 190,274 190,274 190,263 190,263"];
+  storeResults -> view [pos="e,321,257.0 321,274 321,274 321,263 321,263"];
+  op [pos="59,174!", width=1.611111, height=0.472222, label=<<B>Local operator</B><BR/>Browser on loopback<BR/>Untrusted flow CSV>];
+  engine [pos="190,174!", width=1.555556, height=0.472222, label=<<B>Detection engine</B><BR/>Transform and score<BR/>Apply decision rule>];
+  shap [pos="321,174!", width=1.611111, height=0.472222, label=<<B>RF explanations</B><BR/>Local and sampled<BR/>global SHAP>];
+  verify -> engine [pos="e,190,191.0 190,221 190,221 190,197 190,197"];
+  engine -> shap [pos="e,263.0,174 246,174 246,174 257,174 257,174"];
+  intake [pos="59,122!", width=1.611111, height=0.500000, label=<<B>TB1   /   Import</B><BR/>Validate and bound<BR/>Reject unsafe input>];
+  session [pos="256.5,122!", width=3.402778, height=0.500000, label=<<B>Streamlit session</B><BR/>Predictions, alerts and explanations<BR/>Optional labeled evaluation>];
+  op -> intake [pos="e,59,140.0 59,157 59,157 59,146 59,146"];
+  engine -> session [pos="e,190,140.0 190,157 190,157 190,146 190,146"];
+  shap -> session [pos="e,321,140.0 321,157 321,157 321,146 321,146"];
+  intake -> engine [pos="e,134,174 117,131 117,131 125,131 125,131 125,131 125,174 125,174 125,174 128,174 128,174"];
+  local [pos="82,206!", width=2.250000, height=0.236111, label=<<B>03    Application and inference</B>>, fillcolor="#E3E3E3", penwidth=0];
+  audit [pos="93,63!", width=2.555556, height=0.527778, label=<<B>TB3   /   Private audit</B><BR/>Minimal metadata on success or failure<BR/>Size-based rotation>];
+  export [pos="287,63!", width=2.555556, height=0.527778, label=<<B>TB3   /   Optional export</B><BR/>Explicit local action only<BR/>Selected predictions or alerts>];
+  intake -> audit [pos="e,59,82.0 59,104 59,104 59,88 59,88", style=dashed];
+  session -> audit [pos="e,161,82.0 161,104 161,104 161,88 161,88", style=dashed];
+  session -> export [pos="e,287,82.0 287,104 287,104 287,88 287,88", style=dashed];
+}

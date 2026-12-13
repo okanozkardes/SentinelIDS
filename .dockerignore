@@ -1,0 +1,33 @@
+# Deny build context by default
+**
+
+# Approved application source and build inputs
+!src/
+!src/**
+!requirements.txt
+!pyproject.toml
+!README.md
+!Dockerfile
+!docker/
+!docker/Dockerfile
+
+# Exclude sensitive and generated files
+**/__pycache__/
+**/*.pyc
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/secrets.toml
+**/*.log
+**/*.csv
+**/*.pcap
+**/*.pcapng
+**/*.joblib
+**/*.pkl
+**/*.pickle
+**/*.onnx
+**/*.zip
+**/*.pdf
