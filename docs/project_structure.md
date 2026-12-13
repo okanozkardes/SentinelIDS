@@ -1,7 +1,7 @@
 # SentinelIDS | Proposed repository and interfaces
 
 **Block 10 of 52 · Design only · 13 December 2026**  
-This is a directory plan. None of the Python modules, workflows or runtime stores is delivered as implementation. Paths are relative to the repository unless identified as external. A public directory permits only reviewed contents. Empty private directories may be represented by instructions.
+This began as a Block 10 directory plan. The Block 15 implemented preprocessing subset is identified below; other catalogue entries retain their planned scope. Paths are relative to the repository unless identified as external. A public directory permits only reviewed contents. Empty private directories may be represented by instructions.
 
 ## Repository map
 
@@ -32,7 +32,7 @@ Use a private OS application-data directory `<state>/audit/` and, if enabled, `<
 
 ## Module catalogue and contracts
 
-All paths below are under `src/sentinelids/`. A package initializer, if used, only marks the package. It performs no loading, network access, fitting or registration. Records below are proposed logical types. See [architecture](architecture.md#data-contracts-and-persistence) for fields and invariants. No HTTP service contract is needed.
+All paths below are under `src/sentinelids/`. A package initializer, if used, only marks the package. It performs no loading, network access, fitting or registration. Records below are proposed logical types except for the Block 15 implemented subset documented in [preprocessing.md](preprocessing.md). See [architecture](architecture.md#data-contracts-and-persistence) for fields and invariants. No HTTP service contract is needed.
 
 ### Shared core
 
@@ -40,6 +40,7 @@ All paths below are under `src/sentinelids/`. A package initializer, if used, on
 |---|---|---|
 | `core/contracts.py` | Define schema, release, batch, prediction, attribution, event, result and failure records. Check structural invariants. | Reject incompatible versions, missing fields and invalid enums. |
 | `core/validation.py` | Bounded stream plus policy → validated ordered predictors, generated row keys, separate optional target and digest. Shared raw schema, distinct UI and research limits. | Stop on parsing, policy, schema or resource violations. Return safe category and optional field code. |
+| `core/preprocessing.py` | Implemented in Block 15: typed ordered predictors → family-specific fitted transforms, canonical float64 CSR and validated raw-feature mapping. Shared by research and future application; no research imports. | Reject invalid inputs, unsupported family, invalid fitted state and nonfinite or incompatible outputs. |
 | `core/integrity.py` | Protected expected digest plus file or bounded byte buffer → digest match and verified identity. Stream large research inputs and preserve the same approved bytes for model loading. | Reject missing references, unsafe paths and mismatches before use. |
 | `core/scoring.py` | Checked fitted pipeline, ordered predictors and threshold → transformed batch and one prediction per input. Resolve class 1 from fitted classes. | Reject shape, class, non-finite or range violations for the entire run. |
 | `core/metrics.py` | Aligned binary labels, predictions and scores → counts, metrics and undefined reasons. No fitting or persistence. | Reject row mismatch. Mark zero denominators and unsupported AUC explicitly. |
@@ -82,3 +83,8 @@ All paths below are under `src/sentinelids/`. A package initializer, if used, on
 ## Planned checks and evidence locations
 
 Use the [matrix](traceability_matrix.csv) for test IDs. A future evidence index should map each ID to a commit, environment, fixture digest, expected and observed outcome, timestamp, redacted report and review decision. Test directories are responsibilities, not implemented test modules. CI can exercise synthetic end-to-end contracts, failure handling and security regressions. Record host permissions, network behavior, clean reruns and licensed-data evaluation separately where CI cannot reproduce them. Do not publish unredacted audit logs as evidence.
+
+
+## Block 15 implementation status (13 December 2026)
+
+`contracts.py` now owns the canonical schema and FeatureMapping. `validation.py` validates internal typed frames, binary targets and alignment; bounded UI CSV admission remains planned. `research/dataset.py` provides `load_training_data`, preserving the original verification API; `eda.py` reuses snapshot/category safety helpers. `research/protocol.py` creates audited grouped folds and aggregate membership digests; full protocol freeze remains planned. `research/training.py` creates fresh pipelines and clones classifiers; actual training orchestration remains planned. New unit tests: `conftest.py`, `test_contracts.py`, `test_validation.py`, `test_preprocessing.py`, `test_protocol.py`, `test_training.py`, `test_training_loader.py`. See `docs/preprocessing.md` for API contracts and reproducible component evidence. Do not publish raw groups or fold indices.

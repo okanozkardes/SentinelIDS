@@ -2,7 +2,8 @@
 
 Call verify_dataset from trusted research code with an approved local inventory.
 The manifest detects drift relative to that baseline. Establish its provenance
-separately. No records, membership indices, labels or fingerprints are returned.
+separately. The verifier returns aggregates only.
+load_training_data separately returns private training records for development.
 Feature equality does not establish network-event identity.
 """
 
@@ -10,6 +11,8 @@ import csv
 import hashlib
 import io
 import json
+import ntpath
+import os
 import re
 from collections import Counter
 from collections.abc import Iterator
@@ -19,6 +22,25 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import BinaryIO
+
+import numpy as np
+import pandas as pd
+
+from sentinelids.core.contracts import (
+    CATEGORICAL_COLUMNS,
+    EXCLUDED_COLUMNS,
+    NUMERICAL_COLUMNS,
+    PREDICTOR_COLUMNS,
+    RAW_COLUMNS,
+    SCHEMA_VERSION,
+    TARGET_COLUMN,
+)
+from sentinelids.core.validation import (
+    is_safe_category,
+    validate_alignment,
+    validate_binary_target,
+    validate_predictor_frame,
+)
 
 _MANIFEST = "data/work/dataset_sha256.csv"
 _SPLIT = "data/raw/CSV Files/Training and Testing Sets"
@@ -31,53 +53,11 @@ _FILES = {
 }
 _EXPECTED_ROWS = {"training": 175_341, "testing": 82_332}
 _MANIFEST_HEADER = ("RelativePath", "SizeBytes", "Algorithm", "SHA256", "RecordedAtUTC")
-_PREDICTORS = (
-    "dur",
-    "proto",
-    "service",
-    "state",
-    "spkts",
-    "dpkts",
-    "sbytes",
-    "dbytes",
-    "rate",
-    "sttl",
-    "dttl",
-    "sload",
-    "dload",
-    "sloss",
-    "dloss",
-    "sinpkt",
-    "dinpkt",
-    "sjit",
-    "djit",
-    "swin",
-    "stcpb",
-    "dtcpb",
-    "dwin",
-    "tcprtt",
-    "synack",
-    "ackdat",
-    "smean",
-    "dmean",
-    "trans_depth",
-    "response_body_len",
-    "ct_srv_src",
-    "ct_state_ttl",
-    "ct_dst_ltm",
-    "ct_src_dport_ltm",
-    "ct_dst_sport_ltm",
-    "ct_dst_src_ltm",
-    "is_ftp_login",
-    "ct_ftp_cmd",
-    "ct_flw_http_mthd",
-    "ct_src_ltm",
-    "ct_srv_dst",
-    "is_sm_ips_ports",
-)
-_COLUMNS = ("id", *_PREDICTORS, "attack_cat", "label")
-_CATEGORICAL = frozenset(("proto", "service", "state"))
-_EXCLUDED = frozenset(("id", "attack_cat", "label"))
+_PREDICTORS = PREDICTOR_COLUMNS
+_COLUMNS = RAW_COLUMNS
+_CATEGORICAL = frozenset(CATEGORICAL_COLUMNS)
+_EXCLUDED = EXCLUDED_COLUMNS
+_MAX_BYTES = 128 * 1024**2
 _RECORD_LIMIT = 64 * 1024
 _MANIFEST_LIMIT = 64 * 1024
 _SHA256 = re.compile(r"[0-9A-Fa-f]{64}")
@@ -419,3 +399,148 @@ def verify_dataset(
         conflicting_training_label_vectors=conflicts,
         overlap=_overlap(train, test),
     )
+
+
+def _read_bounded(root: Path, role: str, path: str, limit: int) -> bytes:
+    with _open_file(root, role, path) as stream:
+        info = os.fstat(stream.fileno())
+        if info.st_nlink > 1:
+            raise InventoryError(f"{role}: hard links are not accepted.")
+        if info.st_size > limit:
+            raise InventoryError(f"{role}: input exceeds its byte limit.")
+        data = stream.read(limit + 1)
+        if len(data) > limit:
+            raise InventoryError(f"{role}: input exceeds its byte limit.")
+        return data
+
+
+def _training_snapshot(
+    root: Path,
+    pin: str | None,
+    *,
+    read,
+    manifest_path: str,
+    training_path: str,
+    max_bytes: int,
+    strict_aliases: bool = True,
+) -> tuple[bytes, str]:
+    """Verify just the training entry. No manifest path is opened as input."""
+    manifest = read(root, "manifest", manifest_path, _MANIFEST_LIMIT)
+    if pin is not None:
+        if not isinstance(pin, str) or not _SHA256.fullmatch(pin):
+            raise ManifestError("Manifest failed the independent SHA-256 check.")
+        if hashlib.sha256(manifest).hexdigest() != pin.lower():
+            raise IntegrityError("Manifest failed the independent SHA-256 check.")
+    records = _csv_rows(io.BytesIO(manifest), "manifest", _MANIFEST_HEADER)
+    match = None
+    for name, size, algorithm, digest, stamp in records:
+        key = name.replace("\\", "/").removeprefix("./")
+        # Reject additional Windows path aliases in the loader without changing EDA.
+        if strict_aliases:
+            normalized = ntpath.normpath(key).replace("\\", "/")
+            normalized = "/".join(part.rstrip(" .") for part in normalized.split("/"))
+            if (
+                normalized.casefold() == training_path.casefold()
+                and key != training_path
+            ):
+                raise ManifestError(
+                    "Ambiguous or noncanonical training manifest entry."
+                )
+        if key.casefold() != training_path.casefold():
+            continue
+        if match is not None or key != training_path:
+            raise ManifestError("Ambiguous or noncanonical training manifest entry.")
+        if (
+            not re.fullmatch(r"[1-9][0-9]{0,18}", size)
+            or algorithm.upper() not in {"SHA256", "SHA-256"}
+            or not _SHA256.fullmatch(digest)
+            or not _UTC.fullmatch(stamp)
+        ):
+            raise ManifestError("Malformed training manifest entry.")
+        try:
+            datetime.fromisoformat(stamp)
+        except ValueError:
+            raise ManifestError("Invalid training manifest timestamp.") from None
+        match = int(size), digest.lower()
+    if match is None:
+        raise ManifestError("Training manifest entry missing.")
+    raw = read(root, "training", training_path, max_bytes)
+    actual = hashlib.sha256(raw).hexdigest()
+    if (len(raw), actual) != match:
+        raise IntegrityError("Training byte count or SHA-256 mismatch.")
+    return raw, actual
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class TrainingDataset:
+    """Private row-aligned development inputs. Treat pandas contents as read-only."""
+
+    predictors: pd.DataFrame
+    target: pd.Series
+    group_ids: tuple[str, ...]
+    dataset_sha256: str
+    schema_version: str
+
+
+def _parse_training(raw: bytes, digest: str) -> TrainingDataset:
+    """Use one strict record iterator for lexical identity, X and y."""
+    expected = _EXPECTED_ROWS["training"]
+    columns = {name: np.empty(expected, dtype=np.float64) for name in NUMERICAL_COLUMNS}
+    columns.update(
+        {name: np.empty(expected, dtype=object) for name in CATEGORICAL_COLUMNS}
+    )
+    labels = np.empty(expected, dtype=np.int8)
+    groups = []
+    numbers = [(_COLUMNS.index(name), columns[name]) for name in NUMERICAL_COLUMNS]
+    categories = [(_COLUMNS.index(name), columns[name]) for name in CATEGORICAL_COLUMNS]
+    rows = _csv_rows(io.BytesIO(raw), "training", _COLUMNS)
+    for i, row in enumerate(rows):
+        if i >= expected:
+            raise SchemaError("Too many training records.")
+        if row[-1] not in ("0", "1"):
+            raise SchemaError("Invalid binary training label.")
+        if not is_safe_category(row[-2]):
+            raise SchemaError("Invalid training category.")
+        groups.append(_fingerprint(row[1:-2], "training").hex())
+        labels[i] = int(row[-1])
+        for pos, values in categories:
+            values[i] = row[pos]
+        for pos, values in numbers:
+            values[i] = float(row[pos])
+    if len(groups) != expected:
+        raise SchemaError("Unexpected training record count.")
+    predictors = pd.DataFrame(columns, columns=PREDICTOR_COLUMNS, copy=False)
+    target = pd.Series(labels, name=TARGET_COLUMN, copy=False)
+    validate_predictor_frame(predictors)
+    validate_binary_target(target)
+    validate_alignment(predictors, target)
+    return TrainingDataset(predictors, target, tuple(groups), digest, SCHEMA_VERSION)
+
+
+def load_training_data(
+    root: Path, *, manifest_sha256: str | None = None
+) -> TrainingDataset:
+    """Read the fixed training snapshot under a trusted, stable project root.
+
+    An independent pin optionally authenticates the local inventory bytes.
+    Raises VerificationError on unsafe inputs. Never opens other partitions.
+    """
+    _check_policy()
+    if not isinstance(root, Path):
+        raise InventoryError("Expected a trusted project root Path.")
+    try:
+        if root.is_symlink() or root.is_junction() or not root.is_dir():
+            raise InventoryError("Invalid project root.")
+        raw, digest = _training_snapshot(
+            root,
+            manifest_sha256,
+            read=_read_bounded,
+            manifest_path=_MANIFEST,
+            training_path=_FILES["training"],
+            max_bytes=_MAX_BYTES,
+        )
+        return _parse_training(raw, digest)
+    except OSError:
+        raise InventoryError("Unable to read training inputs.") from None
+    except (ValueError, ArithmeticError, TypeError):
+        raise SchemaError("Invalid training predictors, labels or alignment.") from None

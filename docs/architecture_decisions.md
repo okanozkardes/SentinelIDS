@@ -83,3 +83,8 @@ No incompatible FR, NFR, SR, threat or boundary numbering was found. The inputs 
 | Release | Confirm export decision, data and model rights, license, repository history, actual clean rerun, tagged archive and DOI. Preserve limitations, AI-use declaration and human verification in the chapter. |
 
 Only Block 10 design documents are delivered. No later gate is closed.
+
+
+## Block 15 implementation note (13 December 2026)
+
+No ADR is replaced and no new ADR identifier is assigned. ADR-01 shared-core boundaries are realized for the preprocessing component through `core/preprocessing.py`; research owns factories and the verified training loader. The shared feature schema, fold-local transformations, CSR float64 output and duplicate-aware grouped validation are documented as PP-01–PP-110 in [preprocessing.md](preprocessing.md). ADR-04 freeze-before-final-scoring remains required; five-fold feasibility evidence is not a full freeze. ADR-03 model artifact approval, remaining application controls and full acceptance remain open. SciPy 1.18.1 is now a direct dependency, not a new package version.

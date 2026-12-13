@@ -13,12 +13,10 @@ import hashlib
 import io
 import json
 import math
-import os
 import platform
 import re
 import sys
 from dataclasses import dataclass
-from datetime import datetime
 from importlib.metadata import version
 from itertools import combinations
 from pathlib import Path
@@ -27,11 +25,11 @@ from uuid import uuid4
 import numpy as np
 import pandas as pd
 
+from sentinelids.core.validation import is_safe_category
+
 from . import dataset
 
-# Compatibility boundary for the supplied Block 13 module. It exposes no
-# public schema constants. Its fixed-path reader and strict record iterator
-# have no partition discovery logic. Never use its whole-inventory verifier.
+# Keep the existing EDA hooks and training-only policy.
 _TRAINING = dataset._FILES["training"]
 _MANIFEST = dataset._MANIFEST
 _ROWS = dataset._EXPECTED_ROWS["training"]
@@ -39,7 +37,7 @@ _COLUMNS = dataset._COLUMNS
 _FEATURES = dataset._PREDICTORS
 _CATS = tuple(c for c in _FEATURES if c in dataset._CATEGORICAL)
 _NUM = tuple(c for c in _FEATURES if c not in _CATS)
-_MAX_BYTES = 128 * 1024**2
+_MAX_BYTES = dataset._MAX_BYTES
 _THRESHOLDS = (0.70, 0.90, 0.95, 0.99)
 _QUANTILES = {"p01": 0.01, "q1": 0.25, "median": 0.50, "q3": 0.75, "p99": 0.99}
 _FENCE = 1.5
@@ -63,56 +61,21 @@ class EDAResult:
 
 
 def _read(root: Path, role: str, path: str, limit: int) -> bytes:
-    with dataset._open_file(root, role, path) as stream:
-        info = os.fstat(stream.fileno())
-        if info.st_nlink > 1:
-            raise EDAError(f"{role}: hard links are not accepted.")
-        if info.st_size > limit:
-            raise EDAError(f"{role}: input exceeds its byte limit.")
-        data = stream.read(limit + 1)
-        if len(data) > limit:
-            raise EDAError(f"{role}: input exceeds its byte limit.")
-        return data
+    try:
+        return dataset._read_bounded(root, role, path, limit)
+    except dataset.InventoryError as exc:
+        raise EDAError(str(exc)) from None
 
 
 def _snapshot(root: Path, pin: str | None) -> tuple[bytes, str]:
-    """Verify just the training entry. No manifest path is opened as input."""
-    manifest = _read(root, "manifest", _MANIFEST, dataset._MANIFEST_LIMIT)
-    if pin is not None and (
-        not isinstance(pin, str)
-        or not dataset._SHA256.fullmatch(pin)
-        or hashlib.sha256(manifest).hexdigest() != pin.lower()
-    ):
-        raise EDAError("Manifest failed the independent SHA-256 check.")
-    records = dataset._csv_rows(
-        io.BytesIO(manifest), "manifest", dataset._MANIFEST_HEADER
-    )
-    match = None
-    for name, size, algorithm, digest, stamp in records:
-        key = name.replace("\\", "/").removeprefix("./")
-        if key.casefold() != _TRAINING.casefold():
-            continue
-        if match is not None or key != _TRAINING:
-            raise EDAError("Ambiguous or noncanonical training manifest entry.")
-        if (
-            not re.fullmatch(r"[1-9][0-9]{0,18}", size)
-            or algorithm.upper() not in {"SHA256", "SHA-256"}
-            or not dataset._SHA256.fullmatch(digest)
-            or not dataset._UTC.fullmatch(stamp)
-        ):
-            raise EDAError("Malformed training manifest entry.")
-        try:
-            datetime.fromisoformat(stamp)
-        except ValueError:
-            raise EDAError("Invalid training manifest timestamp.") from None
-        match = int(size), digest.lower()
-    if match is None:
-        raise EDAError("Training manifest entry missing.")
-    raw = _read(root, "training", _TRAINING, _MAX_BYTES)
-    actual = hashlib.sha256(raw).hexdigest()
-    if (len(raw), actual) != match:
-        raise EDAError("Training byte count or SHA-256 mismatch.")
-    return raw, actual
+    """Retain the EDA reader hook, limits and public error contract."""
+    try:
+        return dataset._training_snapshot(
+            root, pin, read=_read, manifest_path=_MANIFEST, training_path=_TRAINING,
+            max_bytes=_MAX_BYTES, strict_aliases=False,
+        )
+    except dataset.VerificationError as exc:
+        raise EDAError(str(exc)) from None
 
 
 def _parse(raw: bytes) -> pd.DataFrame:
@@ -132,11 +95,7 @@ def _parse(raw: bytes) -> pd.DataFrame:
             raise EDAError("Invalid binary training label.")
         for i, name in categories:
             value = row[i]
-            if (
-                not value.strip()
-                or not value.isprintable()
-                or (value != "-" and value.lstrip().startswith(("=", "+", "-", "@")))
-            ):
+            if not is_safe_category(value):
                 raise EDAError(f"Blank or unsafe category in {name}.")
         for i, name in numbers:
             if not dataset._NUMBER.fullmatch(row[i]):

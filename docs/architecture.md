@@ -3,7 +3,7 @@
 **Gazi University · Computer Engineering · Cybersecurity · Prof. Dr. Şeref Sağıroğlu**  
 **Checkpoint 02 · Block 10/52 · 13 December 2026 · Proposed design**
 
-This document contains a chapter draft followed by engineering specifications. The baseline is Block 9 revision 0.1. All controls, measurements, tests and releases are planned. The diagrams describe intended behavior. The project title and all requirement IDs follow the supplied baseline. No model has been trained and no acceptance evidence is asserted.
+This document contains a chapter draft followed by engineering specifications. The baseline is Block 9 revision 0.1. The original Block 10 design described planned controls, measurements, tests and releases. Block 15 component implementation and evidence are recorded below and in [preprocessing](preprocessing.md); unimplemented controls and full acceptance remain planned. The diagrams describe intended behavior. The project title and all requirement IDs follow the supplied baseline. No model has been trained and no acceptance evidence is asserted.
 
 ## X.4 System Architecture and Design
 
@@ -85,7 +85,7 @@ The editable sources are [architecture_diagram.dot](architecture_diagram.dot) an
 | 6. Evaluate | Check the freeze record and input hashes. Give the final evaluator exclusive access to test features and labels for the planned paired runs. Transform and predict only. | Per-run measurements, cohort digest and failure ledger. No feedback to tuning. A correction requires a new protocol revision and disclosure of prior exposure. |
 | 7. Report | Validate matched rows and units, aggregate measurements and generate tables, grayscale figures and a read-only extract. | Preserve raw measurements with source hashes. Release reviewed files only. An incomplete run cannot appear as a completed result. |
 
-**Predictor policy.** Construct a positive allowlist from the inspected raw schema. Exclude `id`, `attack_cat` and `label` before any feature transformation or selection. Training labels supply the supervised target. Proposed preprocessing uses training-derived one-hot categories and numeric scaling for LR. Trees can retain numeric units. Freeze these choices, category order, the treatment of unknown categories, missing-value rules, sparse/dense representation and transformed-to-raw mapping per pipeline. An approved unknown category may map to an all-zero indicator group if validated. Reject malformed values independently of that policy.
+**Predictor policy (Block 15 implementation).** The shared core defines the ordered 42-predictor allowlist (schema 1.0), excluding `id`, `attack_cat` and `label`. LR standardizes 39 numerical predictors using training-only statistics; DT/RF retain numerical units. All families learn the same one-hot policy on `proto`, `service`, `state`, retain valid categories including `-`, and map valid unknowns to all-zero indicator groups. Reject malformed or missing predictors; do not impute, resample, select features or clip valid extremes. The shared `SentinelPreprocessor` produces canonical CSR float64 with a fitted metadata-derived feature map. Training-only exact predictor fingerprints define five shared StratifiedGroupKFold folds (shuffle, development seed 42). The official test membership is unchanged. See [Block 15 preprocessing evidence](preprocessing.md) for implementation boundaries, measured fold and matrix diagnostics and remaining freeze requirements.
 
 **Configuration scope.** Record LR regularization, solver and convergence limits, DT criterion, depth and leaf controls, and RF tree count, feature sampling, depth, seed and worker count. Record class weights for each. Declare candidate grids, fold count, tie order and any false-alarm constraint before scoring candidates. Do not infer a universal winner from the literature. The CLI needs a separate workload profile for full partitions, parallelism, memory, temporary storage and explanation samples. The UI row cap does not truncate a benchmark.
 
@@ -220,3 +220,8 @@ The following records specify what a reviewer should receive. These checks compl
 | EQ4 · Can the documented workflow regenerate the benchmark outputs under controlled conditions? | Clean-run comparison against frozen inputs and tolerances. Independent replication remains unclaimed. |
 
 Before release, every applicable Must needs recorded passing evidence or an approved, documented scope revision. Record omitted Should items. See the [decision register](architecture_decisions.md#open-decisions-and-dependencies) for the Block 11 handoff and later gates. This checkpoint ends at design.
+
+
+## Block 15 implementation reconciliation (13 December 2026)
+
+The shared preprocessing module and training-only loader, grouped fold audit and factories now exist. Windows component regression (291 passed) and training-only diagnostics (15 fold-local profiles and three full-training transformer profiles) passed. No actual classifier fit, final protocol freeze, test scoring, SHAP or UI acceptance was performed in these diagnostics. The original architectural boundaries and ADRs remain in force. The proposed overall diagrams are not implementation claims. See [preprocessing.md](preprocessing.md) for evidence and limitations.
