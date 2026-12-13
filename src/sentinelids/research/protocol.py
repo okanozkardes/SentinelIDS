@@ -1,4 +1,4 @@
-"""Duplicate-aware development folds. Experimental design and freeze follow later.
+"""Grouped development, predeclared configurations and provisional selection.
 
 Record common training-fold membership, seeds, candidate settings and
 validation selection rules. Use attack F1 with predeclared tie handling and
@@ -14,13 +14,17 @@ for selection.
 import hashlib
 import re
 from dataclasses import dataclass
+from fractions import Fraction
+from math import isfinite
 from numbers import Integral
+from statistics import mean, stdev
 
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold
 
-from sentinelids.core.contracts import SCHEMA_VERSION
+from sentinelids.core.contracts import SCHEMA_VERSION, SUPPORTED_MODEL_FAMILIES
+from sentinelids.core.metrics import Counts, Measurement, check_probability
 from sentinelids.core.validation import (
     validate_alignment,
     validate_binary_target,
@@ -193,3 +197,285 @@ def summarize_folds(
     if not isinstance(folds, tuple):
         raise ProtocolError("Expected a fold tuple.")
     return _audit(folds, *_inputs(dataset, len(folds)))
+
+
+TRAINING_SHA = "bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa"
+MEMBERSHIP_SHA = "a9fdd4a21282b839936524f6483a6bcf6fef970e3bb23169c7ed71bd89c5c171"
+N_FOLDS = 5
+FOLD_SEED = 42
+
+
+@dataclass(frozen=True, slots=True)
+class Candidate:
+    code: str
+    settings: tuple[tuple[str, object], ...]
+
+    def __post_init__(self):
+        if (
+            not isinstance(self.code, str)
+            or not re.fullmatch("[A-Z]{2}[0-9]{2}", self.code)
+            or type(self.settings) is not tuple
+            or not self.settings
+        ):
+            raise ProtocolError("Invalid candidate.")
+        keys = set()
+        for pair in self.settings:
+            if type(pair) is not tuple or len(pair) != 2:
+                raise ProtocolError("Expected immutable parameter pairs.")
+            k, v = pair
+            if (
+                type(k) is not str
+                or not k.isidentifier()
+                or k in keys
+                or type(v) not in (int, float, str, bool, type(None))
+                or (type(v) is float and not isfinite(v))
+            ):
+                raise ProtocolError("Invalid candidate setting.")
+            if (
+                self.code.startswith("LR")
+                and k == "alpha"
+                and (type(v) is not float or v <= 0)
+            ):
+                raise ProtocolError("Expected finite positive LR alpha.")
+            keys.add(k)
+
+
+@dataclass(frozen=True, slots=True)
+class Development:
+    family: str
+    candidates: tuple[Candidate, ...]
+    thresholds: tuple[float, ...]
+
+    def __post_init__(self):
+        if (
+            self.family not in SUPPORTED_MODEL_FAMILIES
+            or type(self.candidates) is not tuple
+            or not self.candidates
+            or type(self.thresholds) is not tuple
+            or not self.thresholds
+        ):
+            raise ProtocolError("Invalid development declaration.")
+        for i, candidate in enumerate(self.candidates, 1):
+            if (
+                not isinstance(candidate, Candidate)
+                or candidate.code != f"{self.family.upper()}{i:02d}"
+            ):
+                raise ProtocolError("Expected ordered family candidates.")
+        if len({frozenset(c.settings) for c in self.candidates}) != len(
+            self.candidates
+        ):
+            raise ProtocolError("Repeated configuration.")
+        if (
+            any(type(t) is not float for t in self.thresholds)
+            or tuple(sorted({check_probability(t) for t in self.thresholds}))
+            != self.thresholds
+        ):
+            raise ProtocolError("Expected increasing probability thresholds.")
+
+
+def _lr_candidates():
+    grid = [
+        (alpha, weight) for weight in (None, "balanced") for alpha in (1.0, 0.1, 10.0)
+    ]
+    return tuple(
+        Candidate(
+            f"LR{i:02d}",
+            tuple(
+                dict(
+                    alpha=alpha,
+                    class_weight=weight,
+                    solver="lbfgs",
+                    fit_intercept=True,
+                    max_iter=2000,
+                    tol=1e-4,
+                    random_state=42,
+                    warm_start=False,
+                ).items()
+            ),
+        )
+        for i, (alpha, weight) in enumerate(grid, 1)
+    )
+
+
+LR = Development("lr", _lr_candidates(), (0.3, 0.4, 0.5, 0.6, 0.7))
+
+
+@dataclass(frozen=True, slots=True)
+class Attempt:
+    code: str
+    fold_id: int
+    params: tuple[tuple[str, object], ...]
+    fit_seconds: float | None
+    score_seconds: float | None
+    iterations: int | None
+    warnings: tuple[tuple[str, str], ...]
+    failure: str | None
+    measures: tuple[Measurement, ...]
+
+
+def validate_design(plan: Development, folds: tuple[FoldSummary, ...]):
+    """Reject a reduced LR grid or inconsistent fold support at reporting boundaries."""
+    if (plan.family == "lr" and plan != LR) or len(folds) != N_FOLDS:
+        raise ProtocolError("Unregistered development design.")
+    rows = sum(f.validation_rows for f in folds)
+    attacks = sum(f.validation_attacks for f in folds)
+    groups = sum(f.validation_groups for f in folds)
+    for i, f in enumerate(folds, 1):
+        if (
+            f.fold_id != i
+            or not 0 < f.validation_attacks < f.validation_rows
+            or not 0 < f.train_attacks < f.train_rows
+            or f.train_rows + f.validation_rows != rows
+            or f.train_attacks + f.validation_attacks != attacks
+            or not 0 < f.train_groups <= f.train_rows
+            or not 0 < f.validation_groups <= f.validation_rows
+            or f.train_groups + f.validation_groups != groups
+        ):
+            raise ProtocolError("Inconsistent grouped validation support.")
+
+
+def validate_attempt(a: Attempt, c: Candidate, fold: FoldSummary, plan: Development):
+    """Bind each aggregate to its configured fit and audited validation support."""
+    if (
+        a.code != c.code
+        or type(a.fold_id) is not int
+        or a.fold_id != fold.fold_id
+        or a.failure
+        not in (
+            None,
+            "construction",
+            "fit",
+            "iterations",
+            "budget",
+            "convergence",
+            "inference",
+            "state",
+            "metrics",
+            "parameters",
+        )
+    ):
+        raise ProtocolError("Unexpected attempt key or status.")
+    for value in (a.fit_seconds, a.score_seconds):
+        if value is not None and (
+            type(value) is not float or not isfinite(value) or value < 0
+        ):
+            raise ProtocolError("Invalid elapsed time.")
+    if a.iterations is not None and (type(a.iterations) is not int or a.iterations < 0):
+        raise ProtocolError("Invalid iteration metadata.")
+    if a.failure:
+        if a.measures:
+            raise ProtocolError("Failed fit supplied results.")
+        return
+    params = dict(a.params)
+    if (
+        len(params) != len(a.params)
+        or (
+            plan.family == "lr"
+            and (params.get("l1_ratio") != 0.0 or params.get("C") != "deprecated")
+        )
+        or a.fit_seconds is None
+        or a.score_seconds is None
+        or any(
+            k not in params or type(params[k]) is not type(v) or params[k] != v
+            for k, v in c.settings
+        )
+        or any(cat == "ConvergenceWarning" for cat, _ in a.warnings)
+        or (
+            plan.family == "lr"
+            and (a.iterations is None or a.iterations >= params["max_iter"])
+        )
+        or tuple(m.threshold for m in a.measures) != plan.thresholds
+    ):
+        raise ProtocolError("Incomplete or failed attempt.")
+    prev_tp, prev_fp = (
+        fold.validation_attacks,
+        fold.validation_rows - fold.validation_attacks,
+    )
+    for m in a.measures:
+        n = m.counts
+        if (
+            n.tp + n.fn != fold.validation_attacks
+            or n.fp + n.tn != fold.validation_rows - fold.validation_attacks
+            or n.tp > prev_tp
+            or n.fp > prev_fp
+            or m.roc_auc is None
+            or m.roc_auc != a.measures[0].roc_auc
+        ):
+            raise ProtocolError("Inconsistent validation evidence.")
+        prev_tp, prev_fp = n.tp, n.fp
+
+
+def _dispersion(values):
+    valid = [v for v in values if v is not None]
+    result = {
+        "defined_folds": len(valid),
+        "mean": mean(valid) if valid else None,
+        "sample_sd": stdev(valid) if len(valid) > 1 else None,
+    }
+    if len(valid) < 2:
+        result["reason"] = "no_defined_folds" if not valid else "one_defined_fold"
+    return result
+
+
+def _rank(counts: Counts, threshold: float, order: int):
+    ratios = counts.ratios()
+    cut = Fraction(str(threshold))
+    return (
+        ratios["f1"],
+        -ratios["fpr"],
+        ratios["recall"],
+        -abs(cut - Fraction(1, 2)),
+        -order,
+        -cut,
+    )
+
+
+def select(
+    plan: Development, folds: tuple[FoldSummary, ...], attempts: tuple[Attempt, ...]
+):
+    """Select within one family. Never rank partial or failed development runs."""
+    validate_design(plan, folds)
+    if len(attempts) != len(plan.candidates) * N_FOLDS:
+        raise ProtocolError("Incomplete validation design.")
+    indexed = {(a.code, a.fold_id): a for a in attempts}
+    if len(indexed) != len(attempts):
+        raise ProtocolError("Duplicate attempt.")
+    for c in plan.candidates:
+        for f in folds:
+            a = indexed.get((c.code, f.fold_id))
+            if a is None or a.failure is not None:
+                raise ProtocolError("Missing or failed fit.")
+            validate_attempt(a, c, f, plan)
+            if a.params != indexed[c.code, 1].params:
+                raise ProtocolError("Parameter drift.")
+    summaries = []
+    ranks = []
+    for order, c in enumerate(plan.candidates):
+        for i, t in enumerate(plan.thresholds):
+            ms = [indexed[c.code, f.fold_id].measures[i] for f in folds]
+            totals = {
+                key: sum(getattr(m.counts, key) for m in ms)
+                for key in ("tp", "tn", "fp", "fn")
+            }
+            counts = Counts(**totals)
+            pooled = {
+                k: float(v) if v is not None else None
+                for k, v in counts.ratios().items()
+            }
+            reasons = {k: "zero_denominator" for k, v in pooled.items() if v is None}
+            by_fold = [m.values() for m in ms]
+            dispersion = {
+                k: _dispersion([row[k] for row in by_fold]) for k in by_fold[0]
+            }
+            summaries.append(
+                dict(
+                    code=c.code,
+                    threshold=t,
+                    counts=totals,
+                    pooled=pooled,
+                    undefined=reasons,
+                    fold_statistics=dispersion,
+                )
+            )
+            ranks.append(_rank(counts, t, order))
+    return summaries, summaries[max(range(len(ranks)), key=ranks.__getitem__)]

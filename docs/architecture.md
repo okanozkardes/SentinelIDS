@@ -1,6 +1,6 @@
 # SentinelIDS: Explainable Machine Learning for Network Intrusion Detection and Reproducible Benchmarking
 
-**Gazi University · Computer Engineering · Cybersecurity · Prof. Dr. Şeref Sağıroğlu**  
+**Gazi University · Computer Engineering · Cybersecurity · Prof. Dr. Şeref Sağıroğlu**\
 **Checkpoint 02 · Block 10/52 · 13 December 2026 · Proposed design**
 
 This document contains a chapter draft followed by engineering specifications. The baseline is Block 9 revision 0.1. The original Block 10 design described planned controls, measurements, tests and releases. Block 15 component implementation and evidence are recorded below and in [preprocessing](preprocessing.md); unimplemented controls and full acceptance remain planned. The diagrams describe intended behavior. The project title and all requirement IDs follow the supplied baseline. No model has been trained and no acceptance evidence is asserted.
@@ -225,3 +225,7 @@ Before release, every applicable Must needs recorded passing evidence or an appr
 ## Block 15 implementation reconciliation (13 December 2026)
 
 The shared preprocessing module and training-only loader, grouped fold audit and factories now exist. Windows component regression (291 passed) and training-only diagnostics (15 fold-local profiles and three full-training transformer profiles) passed. No actual classifier fit, final protocol freeze, test scoring, SHAP or UI acceptance was performed in these diagnostics. The original architectural boundaries and ADRs remain in force. The proposed overall diagrams are not implementation claims. See [preprocessing.md](preprocessing.md) for evidence and limitations.
+
+## Block 16 development boundary (13 December 2026)
+
+The research CLI now implements training-only LR development through the existing grouped split and pipeline factories. Shared metrics live in the core. Private aggregate runs use CSV and JSON with a final completion marker. No result index, release approval, refit, freeze or final scoring path is enabled. See [LR development](logistic_regression.md) for decision order, failure handling and evidence.

@@ -1,6 +1,6 @@
 # SentinelIDS | Proposed repository and interfaces
 
-**Block 10 of 52 · Design only · 13 December 2026**  
+**Block 10 of 52 · Design only · 13 December 2026**\
 This began as a Block 10 directory plan. The Block 15 implemented preprocessing subset is identified below; other catalogue entries retain their planned scope. Paths are relative to the repository unless identified as external. A public directory permits only reviewed contents. Empty private directories may be represented by instructions.
 
 ## Repository map
@@ -88,3 +88,7 @@ Use the [matrix](traceability_matrix.csv) for test IDs. A future evidence index 
 ## Block 15 implementation status (13 December 2026)
 
 `contracts.py` now owns the canonical schema and FeatureMapping. `validation.py` validates internal typed frames, binary targets and alignment; bounded UI CSV admission remains planned. `research/dataset.py` provides `load_training_data`, preserving the original verification API; `eda.py` reuses snapshot/category safety helpers. `research/protocol.py` creates audited grouped folds and aggregate membership digests; full protocol freeze remains planned. `research/training.py` creates fresh pipelines and clones classifiers; actual training orchestration remains planned. New unit tests: `conftest.py`, `test_contracts.py`, `test_validation.py`, `test_preprocessing.py`, `test_protocol.py`, `test_training.py`, `test_training_loader.py`. See `docs/preprocessing.md` for API contracts and reproducible component evidence. Do not publish raw groups or fold indices.
+
+## Block 16 implementation status (13 December 2026)
+
+The [development workflow](logistic_regression.md) adds binary evaluation in core metrics, declarations and selection in research protocol, sequential fold evaluation in training and exclusive aggregate storage in results. The research CLI exposes only `develop-lr` for this workflow. Private runs live in ignored `benchmarks/work/development/<run-id>/`. The three new test modules cover metrics, development and CLI composition. The LR fixture uses the pinned alpha API. All later lifecycle actions in the catalogue remain planned.

@@ -18,7 +18,7 @@ from sentinelids.research.protocol import build_validation_folds, summarize_fold
 from sentinelids.research.training import build_model_pipeline, build_preprocessor
 
 MODELS = {
-    "lr": LogisticRegression(C=0.3, max_iter=200),
+    "lr": LogisticRegression(alpha=1.0 / 0.3, max_iter=200),
     "dt": DecisionTreeClassifier(max_depth=2, random_state=6),
     "rf": RandomForestClassifier(n_estimators=3, max_depth=2, random_state=6, n_jobs=1),
 }

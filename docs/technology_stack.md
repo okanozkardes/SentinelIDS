@@ -1,6 +1,6 @@
 # SentinelIDS | Technology selection
 
-**Checkpoint 02 · Block 10 of 52 · 13 December 2026**  
+**Checkpoint 02 · Block 10 of 52 · 13 December 2026**\
 Design proposal for Section X.4.3. This is the original Block 10 technology proposal; the verified Block 15 environment and direct SciPy dependency are recorded in the update below. TBD denotes a pending pin or tool revision. Hosted services have no project-controlled package version. Record the service, workflow revision and release date when used.
 
 **Table X.3 Technology stack**
@@ -58,3 +58,7 @@ These are supplemental engineering sources consulted on 13 December 2026. They d
 ## Block 15 environment and dependency reconciliation (13 December 2026)
 
 The pinned Windows environment used for Blocks 15.14–15.15: CPython 3.12.16, NumPy 2.5.5, pandas 3.1.2, scikit-learn 1.10.0, SciPy 1.18.1, Matplotlib 3.11.2, joblib 1.6.0, pytest 9.2.0, Ruff 0.17.7. Existing pins also include SHAP 0.54.1, Streamlit 1.68.0 and pip-audit 2.10.1; their complete runtime acceptance is not established here. `pyproject.toml` now explicitly declares SciPy 1.18.1; `requirements.txt` already contained the same pin. No version upgrade was needed. Synthetic regression and training-only preprocessing diagnostics passed on the stated Windows stack. See [preprocessing.md](preprocessing.md) and [environment.md](environment.md). The earlier TBD rows describe the historical design proposal; this update supersedes them only for the listed pins. Optional libraries, CI, Docker, SHAP behavior and release audit remain subject to their later verification gates. Matrix buffer storage must not be confused with process peak RAM.
+
+## Block 16 dependency note (13 December 2026)
+
+The sequential evaluator directly uses threadpoolctl 3.8.0 to limit and inspect supported numerical pools. This adds its existing requirements pin to project dependencies. Scikit-learn 1.10.0 supplies the verified LR alpha interface. No pin or estimator family has changed. See the local archived report `block16_work_validation_report.md` for the tested environment and outstanding checks.
