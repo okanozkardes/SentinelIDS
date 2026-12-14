@@ -237,3 +237,7 @@ The offline CLI admits [Decision Tree development](decision_tree.md) alongside L
 ## Block 18 development boundary (14 December 2026)
 
 The research CLI adds [Random Forest development](random_forest.md). Only the verified training loader feeds the common grouped evaluator. Each fitted forest stays in one attempt. The private ledger receives integer structural summaries and the shared evaluation records. No model crosses the application trust boundary. Actual RF development on Windows awaits verification.
+
+## Block 19 engineering boundary
+
+[Model persistence](model_persistence.md) exercises TB2 offline on fold 1. The research CLI verifies the three development ledgers. The publisher closes a private candidate session. A separate operator provisions a review record outside the checkout. The offline harness checks probability and decision parity only after the application adapter admits the same bounded bytes. Staging is never exposed to a UI. The production key set is empty. ADR-03 and ADR-04 remain binding.

@@ -14,9 +14,10 @@ import scipy
 import sklearn
 import threadpoolctl
 
+from sentinelids.core import bundles, contracts, integrity
 from sentinelids.core.contracts import SCHEMA_VERSION
 
-from . import dataset, protocol, results, training
+from . import dataset, protocol, publish, results, training
 
 _VERSIONS = {
     "python": "3.12.16",
@@ -157,8 +158,58 @@ def _report(plan, attempts, choice):
         print("Fold ROC-AUC", choice["fold_statistics"]["roc_auc"])
 
 
+def persistence_preflight():
+    """No data or fit. Reconcile the handoff with all three current registrations."""
+    root = _root()
+    bundles.environment()
+    integrity.require(
+        protocol.TRAINING_SHA == contracts.TRAINING_DIGEST
+        and protocol.MEMBERSHIP_SHA == contracts.FOLD_DIGEST
+        and protocol.N_FOLDS == 5
+        and protocol.FOLD_SEED == 42
+    )
+    for reg in publish.REGISTRATIONS:
+        _preflight(reg)
+        key = reg.plan.family
+        code = contracts.ENGINEERING_MODELS[key].code
+        parameters = dict(training.registered_parameters(reg)[code])
+        integrity.require(
+            integrity.canonical(parameters)
+            == integrity.canonical(bundles.parameters(key))
+        )
+    publish.ledgers(root)
+    return root
+
+
+def stage_engineering(root, folder):
+    """Called by the offline verification harness after the evidence gate."""
+    d = dataset.load_training_data(root)
+    integrity.require(
+        d.dataset_sha256 == contracts.TRAINING_DIGEST
+        and d.schema_version == SCHEMA_VERSION
+        and d.predictors.shape == _SHAPE
+        and int(d.target.sum()) == _ATTACKS
+        and _group_inventory(d) == _GROUPS,
+        "training",
+    )
+    folds = protocol.build_validation_folds(d, n_splits=5, random_state=42)
+    summaries, membership = protocol.summarize_folds(d, folds)
+    integrity.require(
+        membership == contracts.FOLD_DIGEST and summaries[0].fold_id == 1, "fold"
+    )
+    return publish.prepare(folder, d, folds[0])
+
+
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
+    if args == ["persistence-preflight"]:
+        try:
+            persistence_preflight()
+        except (Exception, KeyboardInterrupt):
+            print("B19_PREFLIGHT=STOP exit=1")
+            return 1
+        print("B19_PREFLIGHT=PASS ledgers=3 exit=0")
+        return 0
     if args == ["develop-lr"]:
         registration = training.LR_FAMILY
     elif args == ["develop-dt"]:

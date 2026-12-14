@@ -100,3 +100,7 @@ The fixed research commands are now `develop-lr` and `develop-dt`. Protocol owns
 ## Block 18 implementation status (14 December 2026)
 
 The CLI adds `develop-rf` to the two earlier development commands. Protocol owns the [RF declaration](random_forest.md) and aggregate constraints. Training checks the pinned constructor and each fitted tree. Results writes the optional RF field only on success. The shared ledger format remains `development-v1`. Synthetic regression adds `test_random_forest.py` and `test_random_forest_cli.py`. The two local Block 18 verification documents and private runs stay outside the publication set.
+
+## Block 19 implementation
+
+See [model persistence](model_persistence.md). Shared records live in core/contracts.py, snapshot checks in core/integrity.py and fitted compatibility in core/bundles.py. Research CLI and publish produce a review request under ignored models/work. Application artifacts reads the external decision. The offline tools/block19_smoke.py harness exercises both sides through versioned files and retains only aggregate results under ignored benchmarks/work/persistence. The regression suite adds tests/unit/test_persistence.py. The transport bootstrap and private verification notes stay outside the tracked source set. Deployment staging and approved releases remain future work.

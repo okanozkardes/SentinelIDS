@@ -70,3 +70,7 @@ The [DT registration](decision_tree.md) requires the verified scikit-learn 1.10.
 ## Block 18 dependency note (14 December 2026)
 
 The [RF registration](random_forest.md) uses the existing scikit-learn 1.10.0 classifier with one positional-or-keyword parameter and 19 keyword-only parameters. The existing single-thread policy covers both the estimator and supported numerical pools. No new dependency or pin change is required.
+
+## Block 19 persistence profile
+
+The engineering format uses pinned joblib 1.6.0 with protocol 5, no compression and no memory mapping. One bounded stream preserves the fitted scikit-learn 1.10.0 pipeline. The standard library supplies SHA-256, canonical JSON, private local writes and in-memory loading. Windows independent-mode checks use the fixed system Windows PowerShell executable. No new Python runtime dependency is required. See [model persistence](model_persistence.md) for compatibility, access controls and limits.
