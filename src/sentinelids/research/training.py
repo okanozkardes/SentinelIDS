@@ -27,16 +27,20 @@ from .protocol import (
     DT,
     LR,
     N_FOLDS,
+    RF,
     Attempt,
     Candidate,
     Development,
+    ForestDiagnostics,
     ProtocolError,
     TreeDiagnostics,
     ValidationFold,
     exact_settings,
     summarize_folds,
     validate_dt_candidate,
+    validate_forest,
     validate_registration,
+    validate_rf_candidate,
     validate_tree,
 )
 
@@ -78,6 +82,35 @@ def _dt_factory(candidate):
     return DecisionTreeClassifier(**dict(candidate.settings))
 
 
+def _rf_factory(candidate):
+    validate_rf_candidate(candidate)
+    return RandomForestClassifier(**dict(candidate.settings))
+
+
+RF_FAMILY = Registration(RF, _rf_factory)
+# Independent constructor contract, in the order of the local API probe.
+_RF_DEFAULTS = dict(
+    n_estimators=100,
+    criterion="gini",
+    max_depth=None,
+    min_samples_split=2,
+    min_samples_leaf=1,
+    min_weight_fraction_leaf=0.0,
+    max_features="sqrt",
+    max_leaf_nodes=None,
+    min_impurity_decrease=0.0,
+    bootstrap=True,
+    oob_score=False,
+    n_jobs=None,
+    random_state=None,
+    verbose=0,
+    warm_start=False,
+    class_weight=None,
+    ccp_alpha=0.0,
+    max_samples=None,
+    monotonic_cst=None,
+    categorical_features=None,
+)
 DT_FAMILY = Registration(DT, _dt_factory)
 # The unweighted unrestricted candidate overrides only the constructor seed.
 _DT_DEFAULTS = dict(DT.candidates[0].settings) | {"random_state": None}
@@ -107,6 +140,10 @@ def registered_parameters(registration: Registration):
         if registration.factory is not _dt_factory:
             raise ProtocolError("Unregistered DT factory.")
         estimator, expected = DecisionTreeClassifier, _DT_DEFAULTS
+    elif plan.family == "rf":
+        if registration.factory is not _rf_factory:
+            raise ProtocolError("Unregistered RF factory.")
+        estimator, expected = RandomForestClassifier, _RF_DEFAULTS
     else:
         estimator, expected = LogisticRegression, _LR_DEFAULTS
     signature = inspect.signature(estimator).parameters
@@ -114,8 +151,17 @@ def registered_parameters(registration: Registration):
     if (
         sklearn.__version__ != "1.10.0"
         or defaults != expected
+        or (plan.family == "rf" and tuple(signature) != tuple(expected))
         or any(type(v) is not type(expected[k]) for k, v in defaults.items())
-        or any(p.kind != inspect.Parameter.KEYWORD_ONLY for p in signature.values())
+        or any(
+            p.kind
+            != (
+                inspect.Parameter.POSITIONAL_OR_KEYWORD
+                if plan.family == "rf" and k == "n_estimators"
+                else inspect.Parameter.KEYWORD_ONLY
+            )
+            for k, p in signature.items()
+        )
     ):
         raise ProtocolError("Unsupported estimator API.")
     result = {}
@@ -198,9 +244,40 @@ def _tree_diagnostics(model, limit, train_rows):
     return stats
 
 
+def _forest_diagnostics(model, candidate, train_rows):
+    fitted = model.estimators_
+    params = dict(candidate.settings)
+    if (
+        len(fitted) != params["n_estimators"]
+        or len({id(tree) for tree in fitted}) != len(fitted)
+        or any(type(tree) is not DecisionTreeClassifier for tree in fitted)
+    ):
+        raise ProtocolError("Invalid fitted forest members.")
+    trees = [
+        _tree_diagnostics(tree, params["max_depth"], train_rows) for tree in fitted
+    ]
+    nodes = [tree.node_count for tree in trees]
+    depths = [tree.max_depth for tree in trees]
+    leaves = [tree.n_leaves for tree in trees]
+    stats = ForestDiagnostics(
+        len(trees),
+        min(nodes),
+        max(nodes),
+        sum(nodes),
+        min(depths),
+        max(depths),
+        sum(depths),
+        min(leaves),
+        max(leaves),
+        sum(leaves),
+    )
+    validate_forest(stats, candidate, train_rows)
+    return stats
+
+
 def _attempt(d, fold, registration, c, expected):
     family = registration.plan.family
-    fit_time = score_time = iterations = tree = None
+    fit_time = score_time = iterations = tree = forest = None
     measures = ()
     failure = None
     stage = "construction"
@@ -237,19 +314,34 @@ def _attempt(d, fold, registration, c, expected):
                 iterations = int(n[0])
                 if iterations >= model.max_iter:
                     failure = "budget"
-            elif family == "dt":
+            elif family in ("dt", "rf"):
                 stage = "parameters"
                 if not exact_settings(
                     tuple(sorted(model.get_params(deep=False).items())), expected
                 ):
                     raise ProtocolError("Fitted parameter drift.")
-                stage = "tree"
-                tree = _tree_diagnostics(model, dict(expected)["max_depth"], len(train))
+                if family == "dt":
+                    stage = "tree"
+                    tree = _tree_diagnostics(
+                        model, dict(expected)["max_depth"], len(train)
+                    )
+                else:
+                    stage = "forest"
+                    forest = _forest_diagnostics(model, c, len(train))
             if not failure and not any(
                 issubclass(w.category, ConvergenceWarning) for w in captured
             ):
                 stage = "state"
-                if len(pipe[0].get_feature_mapping()) != model.n_features_in_:
+                width = len(pipe[0].get_feature_mapping())
+                if width != model.n_features_in_ or (
+                    family == "rf"
+                    and any(
+                        not isinstance(est.n_features_in_, Integral)
+                        or isinstance(est.n_features_in_, bool)
+                        or est.n_features_in_ != width
+                        for est in (model, *model.estimators_)
+                    )
+                ):
                     raise ProtocolError("Feature mapping mismatch.")
                 before = joblib.hash(pipe)
                 stage = "inference"
@@ -286,6 +378,7 @@ def _attempt(d, fold, registration, c, expected):
         failure,
         () if failure else measures,
         tree=None if failure else tree,
+        forest=None if failure else forest,
     )
 
 

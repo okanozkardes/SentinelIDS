@@ -15,6 +15,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 from fractions import Fraction
+from functools import lru_cache
 from math import isfinite
 from numbers import Integral
 from statistics import mean, stdev
@@ -328,6 +329,45 @@ def _dt_candidates():
 DT = Development("dt", tuple(_dt_candidates()), (0.3, 0.4, 0.5, 0.6, 0.7))
 
 
+def _rf_candidates():
+    # Two planned contrasts, no unbounded or post-hoc candidates.
+    capacities = ((25, 12), (50, 12), (50, 24))
+    grid = [(n, h, w) for w in (None, "balanced") for n, h in capacities]
+    for i, (count, depth, weight) in enumerate(grid, 1):
+        settings = dict(
+            n_estimators=count,
+            criterion="gini",
+            max_depth=depth,
+            min_samples_split=2,
+            min_samples_leaf=1,
+            min_weight_fraction_leaf=0.0,
+            max_features="sqrt",
+            max_leaf_nodes=None,
+            min_impurity_decrease=0.0,
+            bootstrap=True,
+            oob_score=False,
+            n_jobs=1,
+            random_state=42,
+            verbose=0,
+            warm_start=False,
+            class_weight=weight,
+            ccp_alpha=0.0,
+            max_samples=None,
+            monotonic_cst=None,
+            categorical_features=None,
+        )
+        yield Candidate(f"RF{i:02d}", tuple(sorted(settings.items())))
+
+
+RF = Development("rf", tuple(_rf_candidates()), (0.3, 0.4, 0.5, 0.6, 0.7))
+
+
+def validate_rf_candidate(candidate: Candidate):
+    ref = next((c for c in RF.candidates if c.code == candidate.code), None)
+    if ref is None or not exact_settings(candidate.settings, ref.settings):
+        raise ProtocolError("Unknown RF configuration.")
+
+
 def exact_settings(actual, expected):
     """Require the canonical pairs and scalar types (True == 1 == 1.0)."""
     return actual == expected and all(
@@ -343,7 +383,7 @@ def validate_dt_candidate(candidate: Candidate):
 
 def validate_registration(plan: Development):
     """Generic declarations do not themselves authorize development."""
-    fixed = {"lr": LR, "dt": DT}.get(plan.family)
+    fixed = {"lr": LR, "dt": DT, "rf": RF}.get(plan.family)
     if (
         fixed is None
         or plan != fixed
@@ -378,6 +418,88 @@ def validate_tree(tree: TreeDiagnostics, limit: int | None, train_rows: int):
 
 
 @dataclass(frozen=True, slots=True)
+class ForestDiagnostics:
+    """Extrema and sums over the fitted trees of one successful fold."""
+
+    n_estimators: int
+    min_nodes: int
+    max_nodes: int
+    total_nodes: int
+    min_depth: int
+    max_depth: int
+    total_depth: int
+    min_leaves: int
+    max_leaves: int
+    total_leaves: int
+
+
+def validate_forest(stats: ForestDiagnostics, candidate: Candidate, train_rows: int):
+    """Check aggregate feasibility independently of the per-tree fit checks."""
+    validate_rf_candidate(candidate)
+    params = dict(candidate.settings)
+    if type(stats) is not ForestDiagnostics:
+        raise ProtocolError("Missing forest diagnostics.")
+    n = stats.n_estimators
+    if type(n) is not int or n != params["n_estimators"]:
+        raise ProtocolError("Unexpected tree count.")
+    for key in ("nodes", "depth", "leaves"):
+        low, high, total = (
+            getattr(stats, f"{prefix}_{key}") for prefix in ("min", "max", "total")
+        )
+        # Both reported extrema must actually occur, even when equal.
+        if (
+            any(type(x) is not int for x in (low, high, total))
+            or low > high
+            or not (n - 1) * low + high <= total <= low + (n - 1) * high
+        ):
+            raise ProtocolError("Invalid forest range or sum.")
+    # Sorted depth and leaf extrema obey the same monotone bounds as a tree.
+    for tree in (
+        TreeDiagnostics(stats.min_nodes, stats.min_depth, stats.min_leaves),
+        TreeDiagnostics(stats.max_nodes, stats.max_depth, stats.max_leaves),
+    ):
+        validate_tree(tree, params["max_depth"], train_rows)
+    # Pair sorted extrema, then bound the remaining trees using their
+    # *actual* depth budget. For each h, max(min_leaves, h+1) <= L <= 2**h.
+    remaining = n - 2
+    depth = stats.total_depth - stats.min_depth - stats.max_depth
+    leaves = stats.total_leaves - stats.min_leaves - stats.max_leaves
+    if (
+        stats.total_nodes != 2 * stats.total_leaves - n
+        or leaves < max(remaining * stats.min_leaves, depth + remaining)
+        or leaves
+        > _max_leaves(
+            remaining, stats.min_depth, stats.max_depth, stats.max_leaves, depth
+        )
+    ):
+        raise ProtocolError("Inconsistent forest totals.")
+
+
+@lru_cache(maxsize=64)
+def _max_leaves(count, low, high, cap, budget):
+    """Maximize the leaf sum given a bounded depth sum (at most 48 x 24).
+
+    Each entry holds the best sum for one reachable depth budget. Cache
+    only scalar inputs and results across reporting checks, never models.
+    """
+    if budget == count * high:
+        return count * cap
+    best = {0: 0}
+    for i in range(count):
+        left = count - i - 1
+        updated = {}
+        for used, total in best.items():
+            first = max(low, budget - used - left * high)
+            last = min(high, budget - used - left * low)
+            for h in range(first, last + 1):
+                updated[used + h] = max(
+                    updated.get(used + h, 0), total + min(cap, 1 << h)
+                )
+        best = updated
+    return best[budget]
+
+
+@dataclass(frozen=True, slots=True)
 class Attempt:
     code: str
     fold_id: int
@@ -389,6 +511,7 @@ class Attempt:
     failure: str | None
     measures: tuple[Measurement, ...]
     tree: TreeDiagnostics | None = None
+    forest: ForestDiagnostics | None = None
 
 
 def validate_design(plan: Development, folds: tuple[FoldSummary, ...]):
@@ -415,6 +538,21 @@ def validate_design(plan: Development, folds: tuple[FoldSummary, ...]):
 
 def validate_attempt(a: Attempt, c: Candidate, fold: FoldSummary, plan: Development):
     """Bind each aggregate to its configured fit and audited validation support."""
+    if plan.family == "rf":
+        validate_registration(plan)
+        validate_rf_candidate(c)
+        if (
+            not exact_settings(a.params, c.settings)
+            or a.iterations is not None
+            or a.tree is not None
+            or a.failure in ("tree", "iterations", "budget")
+            or (a.failure is not None and a.forest is not None)
+        ):
+            raise ProtocolError("Invalid RF evidence.")
+        if a.failure is None:
+            validate_forest(a.forest, c, fold.train_rows)
+    elif a.forest is not None or a.failure == "forest":
+        raise ProtocolError("Unexpected forest diagnostics.")
     if plan.family == "dt":
         validate_registration(plan)
         validate_dt_candidate(c)
@@ -437,6 +575,7 @@ def validate_attempt(a: Attempt, c: Candidate, fold: FoldSummary, plan: Developm
         not in (
             None,
             "tree",
+            "forest",
             "construction",
             "fit",
             "iterations",

@@ -66,3 +66,7 @@ The sequential evaluator directly uses threadpoolctl 3.8.0 to limit and inspect 
 ## Block 17 dependency note (14 December 2026)
 
 The [DT registration](decision_tree.md) requires the verified scikit-learn 1.10.0 keyword-only API, including `categorical_features=None` and `monotonic_cst=None`. It consumes the existing CSR pipeline, joblib state check and threadpoolctl limit. No dependency or version changed.
+
+## Block 18 dependency note (14 December 2026)
+
+The [RF registration](random_forest.md) uses the existing scikit-learn 1.10.0 classifier with one positional-or-keyword parameter and 19 keyword-only parameters. The existing single-thread policy covers both the estimator and supported numerical pools. No new dependency or pin change is required.

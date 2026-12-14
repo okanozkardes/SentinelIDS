@@ -1,4 +1,4 @@
-"""Sole research composition entry point for LR and DT development."""
+"""Sole research composition entry point for LR, DT and RF development."""
 
 import os
 import platform
@@ -33,6 +33,7 @@ _GROUPS = (101040, 74301, 9748, 229)
 _BASELINES = {
     "lr": "d9894c12c661e930340cc67187819f07b6e3c253",
     "dt": "352d21e12ef8aadc7d3c5b8440cd553910991ffa",
+    "rf": "0b0ab84a8dde622bad0749c0efc6ee11075e91df",
 }
 
 
@@ -117,12 +118,33 @@ def _report(plan, attempts, choice):
                 "tree by successful fold (nodes, depth, leaves)",
                 [(t.node_count, t.max_depth, t.n_leaves) for t in trees],
             )
+        forests = [a.forest for a in rows if a.forest is not None]
+        if forests:
+            print(
+                c.code,
+                "trees across successful folds",
+                sum(f.n_estimators for f in forests),
+            )
+            for key in ("nodes", "depth", "leaves"):
+                print(
+                    c.code,
+                    key,
+                    "min/max/total",
+                    min(getattr(f, f"min_{key}") for f in forests),
+                    max(getattr(f, f"max_{key}") for f in forests),
+                    sum(getattr(f, f"total_{key}") for f in forests),
+                )
     if choice is not None:
         code = choice["code"]
         values = dict(next(a.params for a in attempts if a.code == code))
-        key = "max_depth" if plan.family == "dt" else "alpha"
+        keys = {
+            "dt": ("max_depth",),
+            "rf": ("n_estimators", "max_depth"),
+            "lr": ("alpha",),
+        }
+        settings = " ".join(f"{k}={values[k]}" for k in keys[plan.family])
         print(
-            f"PROVISIONAL training validation {code} {key}={values[key]} "
+            f"PROVISIONAL training validation {code} {settings} "
             f"class_weight={values['class_weight']} threshold={choice['threshold']}"
         )
         print(
@@ -141,9 +163,11 @@ def main(argv=None):
         registration = training.LR_FAMILY
     elif args == ["develop-dt"]:
         registration = training.DT_FAMILY
+    elif args == ["develop-rf"]:
+        registration = training.RF_FAMILY
     else:
         print(
-            "Usage: python -m sentinelids.research.cli {develop-lr|develop-dt}\nexit=2"
+            "Usage: python -m sentinelids.research.cli {develop-lr|develop-dt|develop-rf}\nexit=2"
         )
         return 2
     plan = registration.plan
@@ -165,7 +189,7 @@ def main(argv=None):
             or d.schema_version != "1.0"
             or d.predictors.shape != _SHAPE
             or int(d.target.sum()) != _ATTACKS
-            or (plan.family == "dt" and _group_inventory(d) != _GROUPS)
+            or (plan.family in ("dt", "rf") and _group_inventory(d) != _GROUPS)
         ):
             raise protocol.ProtocolError("Unexpected training identity.")
         stage = "folds"

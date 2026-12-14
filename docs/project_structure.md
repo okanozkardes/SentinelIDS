@@ -96,3 +96,7 @@ The [development workflow](logistic_regression.md) adds binary evaluation in cor
 ## Block 17 implementation status (14 December 2026)
 
 The fixed research commands are now `develop-lr` and `develop-dt`. Protocol owns the [DT design](decision_tree.md) and structural checks. Training binds the classifier and inspects fitted metadata. Results adds a DT-only field to successful attempts and checks the marker after writing. See `tests/unit/test_decision_tree.py` and the extended `test_development_cli.py`. The RF pipeline factory remains available for component tests only.
+
+## Block 18 implementation status (14 December 2026)
+
+The CLI adds `develop-rf` to the two earlier development commands. Protocol owns the [RF declaration](random_forest.md) and aggregate constraints. Training checks the pinned constructor and each fitted tree. Results writes the optional RF field only on success. The shared ledger format remains `development-v1`. Synthetic regression adds `test_random_forest.py` and `test_random_forest_cli.py`. The two local Block 18 verification documents and private runs stay outside the publication set.

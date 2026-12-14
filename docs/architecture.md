@@ -233,3 +233,7 @@ The research CLI now implements training-only LR development through the existin
 ## Block 17 development boundary (14 December 2026)
 
 The offline CLI admits [Decision Tree development](decision_tree.md) alongside LR. Both use the same verified training loader, grouped validation, metrics, provisional selection and private run writer. DT adds aggregate tree diagnostics. No research data enter the application and no release, freeze or final scoring interface is enabled.
+
+## Block 18 development boundary (14 December 2026)
+
+The research CLI adds [Random Forest development](random_forest.md). Only the verified training loader feeds the common grouped evaluator. Each fitted forest stays in one attempt. The private ledger receives integer structural summaries and the shared evaluation records. No model crosses the application trust boundary. Actual RF development on Windows awaits verification.

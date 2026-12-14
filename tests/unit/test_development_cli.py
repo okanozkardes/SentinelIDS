@@ -149,7 +149,14 @@ def test_command_complete_training_only(checkout, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize(
-    "args", [[], ["develop-rf"], ["test"], ["refit"], ["develop-lr", "--root", "other"]]
+    "args",
+    [
+        [],
+        ["develop-rf", "--root", "other"],
+        ["test"],
+        ["refit"],
+        ["develop-lr", "--root", "other"],
+    ],
 )
 def test_no_other_entry_points(args, monkeypatch):
     monkeypatch.setattr(cli, "_root", lambda: pytest.fail("root"))

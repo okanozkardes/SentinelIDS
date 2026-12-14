@@ -93,6 +93,7 @@ def _record(a, fold):
         code=a.code,
         fold_id=a.fold_id,
         **({"tree": asdict(a.tree)} if a.tree is not None else {}),
+        **({"forest": asdict(a.forest)} if a.forest is not None else {}),
         params=dict(a.params),
         fit_seconds=a.fit_seconds,
         score_seconds=a.score_seconds,
