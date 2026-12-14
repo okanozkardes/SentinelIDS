@@ -241,3 +241,7 @@ The research CLI adds [Random Forest development](random_forest.md). Only the ve
 ## Block 19 engineering boundary
 
 [Model persistence](model_persistence.md) exercises TB2 offline on fold 1. The research CLI verifies the three development ledgers. The publisher closes a private candidate session. A separate operator provisions a review record outside the checkout. The offline harness checks probability and decision parity only after the application adapter admits the same bounded bytes. Staging is never exposed to a UI. The production key set is empty. ADR-03 and ADR-04 remain binding.
+
+## Block 20 implementation note · 14 December 2026
+
+The [detection engine](intrusion_detection_engine.md) now supplies TB1 byte admission, an isolated in-memory batch, bounded pipeline scoring and separately requested user-input metrics. Research and inference share one class-1 score extractor. The current synthetic bindings follow the later provisional LR02, DT02 and RF03 references (0.5, 0.4 and 0.5 respectively). No threshold is frozen. The historical 0.5 proposal above does not override DT02. The caller must protect the fitted object and control its lifetime. Production TB2 stays disabled, SEC-13 stays open and old engineering candidates fail reconstructed source metadata under changed code. Application coordination, alert creation, explanation, audit, export and release acceptance remain pending.

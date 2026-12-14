@@ -21,6 +21,7 @@ from threadpoolctl import threadpool_info, threadpool_limits
 
 from sentinelids.core.metrics import evaluate_thresholds
 from sentinelids.core.preprocessing import SentinelPreprocessor, validate_model_family
+from sentinelids.core.scoring import attack_scores
 
 from .dataset import TrainingDataset
 from .protocol import (
@@ -180,32 +181,6 @@ def registered_parameters(registration: Registration):
             raise ProtocolError("Unsupported estimator parameters.")
         result[c.code] = tuple(sorted(params.items()))
     return result
-
-
-def attack_scores(classes, probabilities, rows: int) -> np.ndarray:
-    if (
-        not isinstance(classes, np.ndarray)
-        or classes.shape != (2,)
-        or classes.dtype.kind not in "iu"
-        or set(classes.tolist()) != {0, 1}
-        or np.ma.isMaskedArray(classes)
-    ):
-        raise ValueError("Invalid fitted binary classes.")
-    p = probabilities
-    if (
-        type(rows) is not int
-        or rows <= 0
-        or not isinstance(p, np.ndarray)
-        or np.ma.isMaskedArray(p)
-        or p.shape != (rows, 2)
-        or p.dtype.kind != "f"
-        or not np.isfinite(p).all()
-        or (p < 0).any()
-        or (p > 1).any()
-        or not np.allclose(p.sum(axis=1), 1.0, rtol=0, atol=1e-12)
-    ):
-        raise ValueError("Invalid validation probabilities.")
-    return p[:, classes.tolist().index(1)]
 
 
 # Never log arbitrary estimator messages, which can interpolate private values.

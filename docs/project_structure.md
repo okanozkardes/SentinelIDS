@@ -104,3 +104,7 @@ The CLI adds `develop-rf` to the two earlier development commands. Protocol owns
 ## Block 19 implementation
 
 See [model persistence](model_persistence.md). Shared records live in core/contracts.py, snapshot checks in core/integrity.py and fitted compatibility in core/bundles.py. Research CLI and publish produce a review request under ignored models/work. Application artifacts reads the external decision. The offline tools/block19_smoke.py harness exercises both sides through versioned files and retains only aggregate results under ignored benchmarks/work/persistence. The regression suite adds tests/unit/test_persistence.py. The transport bootstrap and private verification notes stay outside the tracked source set. Deployment staging and approved releases remain future work.
+
+## Block 20 implementation note · 14 December 2026
+
+The [detection engine](intrusion_detection_engine.md) keeps CSV parsing and immutable column storage in core/validation.py, prediction records in core/contracts.py and the fixture binding, scoring and explicit evaluation in core/scoring.py. Existing core/preprocessing.py and core/metrics.py supply transformation and measurement. Research imports the shared attack_scores function through research/training.py. Neither the application adapter nor research loaders supply models to this component. tests/unit/test_upload_validation.py and tests/unit/test_detection_engine.py use generated samples only. No new storage root, public file format, runtime dependency or executable entry point is introduced.

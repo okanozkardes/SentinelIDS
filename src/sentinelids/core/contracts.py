@@ -1,16 +1,7 @@
-"""Shared predictor contract and fitted feature identities.
+"""Independent schema, feature, model and prediction records."""
 
-Future contracts will describe versioned schemas, releases, validated batches,
-predictions, alerts, attributions, audit events, benchmark results and safe failures. Check
-required fields, permitted values and version compatibility before accepting a
-record.
-
-Keep these definitions independent of all other project modules. Leave
-parsing, persistence and workflow decisions to their owners. Concrete
-interfaces remain open.
-"""
-
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from uuid import UUID
 
 SCHEMA_VERSION = "1.0"
 TARGET_COLUMN = "label"
@@ -112,3 +103,36 @@ ENGINEERING_MODELS = {
 BASE_REVISION = "410c36d540d82afb3f2109a2ea1a21e8059bc4db"
 TRAINING_DIGEST = "bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa"
 FOLD_DIGEST = "a9fdd4a21282b839936524f6483a6bcf6fef970e3bb23169c7ed71bd89c5c171"
+
+
+@dataclass(frozen=True, slots=True)
+class ModelReference:
+    """Code-owned identity of one in-memory binding. Never grants trust."""
+
+    family: str
+    model_id: str
+    version: UUID
+    threshold: float
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class Prediction:
+    row_key: int
+    score: float
+    decision: int
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class PredictionResult:
+    """Internal value record. Only a checked engine return is a complete result."""
+
+    schema_version: str
+    run_id: UUID
+    input_sha256: str
+    model: ModelReference
+    rows: tuple[Prediction, ...]
+    normal: int
+    attack: int
+    # Opaque correlation only. No reference to features, target or estimator.
+    _batch_token: object = field(compare=False)
+    _row_digest: bytes = field(compare=False)
