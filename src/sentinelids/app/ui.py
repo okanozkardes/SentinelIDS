@@ -5,8 +5,9 @@ from uuid import uuid4
 
 import streamlit as st
 
-from sentinelids.app.session import Coordinator, Selection
-from sentinelids.core import contracts, explanations
+from sentinelids.app import dashboard
+from sentinelids.app.session import Coordinator, Selection, _check, _matches
+from sentinelids.core import contracts, explanations, scoring
 
 VIEWS = ("Dashboard", "Analysis", "Alerts", "Explain AI", "Benchmark", "About")
 FAMILIES = {"lr": "Logistic Regression", "dt": "Decision Tree", "rf": "Random Forest"}
@@ -90,7 +91,8 @@ def _summary(snap):
 
 
 def _dashboard(session):
-    if (snap := session.state.snapshot) is None:
+    state = session.state
+    if (snap := state.snapshot) is None:
         st.info("No completed analysis in this session.")
         st.write(
             "Open Analysis to select a synthetic flow CSV and review the input limits."
@@ -102,7 +104,62 @@ def _dashboard(session):
             st.session_state["_open_analysis"] = True
             st.rerun()
     else:
+        # Read only the captured current state; verify before rendering any data.
+        _check(snap)
+        if snap.selection != session.selection:
+            raise ValueError("dashboard-integrity")
+        summary = dashboard.summarize(snap.result)
+        evaluation = state.evaluation
+        if evaluation is not None:
+            if type(evaluation) is not scoring.UserInputEvaluation:
+                raise ValueError("dashboard-integrity")
+            _matches(evaluation, snap)
+            m = evaluation.measurement
+            c = m.counts
+            if (
+                evaluation.scope != "user-input-only"
+                or not snap.batch.evaluation_eligible
+                or m.threshold != snap.result.model.threshold
+                or c.tp + c.fp != summary.attack
+                or c.tn + c.fn != summary.normal
+            ):
+                raise ValueError("dashboard-integrity")
         _summary(snap)
+        st.metric("Attack indication share", f"{summary.attack_share:.2%}")
+        st.subheader("Decision distribution")
+        st.bar_chart(
+            {"Decision": ["Normal", "Attack"], "Rows": [summary.normal, summary.attack]},
+            x="Decision",
+            y="Rows",
+        )
+        st.subheader("Attack score distribution")
+        st.bar_chart(
+            {"Score interval": list(dashboard.BIN_LABELS), "Rows": list(summary.bins)},
+            x="Score interval",
+            y="Rows",
+        )
+        st.caption(
+            "Ten fixed score intervals; left-inclusive, right-exclusive except the last. "
+            "This is a score distribution, not a calibrated risk estimate or accuracy measure."
+        )
+        st.subheader("Upload evaluation")
+        if evaluation is None:
+            st.info("No requested evaluation for this run. Use Analysis if labels are valid.")
+        else:
+            st.caption("Current upload only · Not official benchmark evidence.")
+            st.text(f"TP {c.tp}   TN {c.tn}   FP {c.fp}   FN {c.fn}")
+            st.table(
+                [
+                    {
+                        "Measure": k.upper().replace("_", "-"),
+                        "Value": f"{v:.6f}" if v is not None else "Undefined",
+                        "Reason": m.reasons().get(k, "").replace("_", " "),
+                    }
+                    for k, v in m.values().items()
+                ],
+                hide_index=True,
+            )
+        _row_decisions(snap, "dashboard")
     st.divider()
     st.subheader("Session limits")
     a, b, c = st.columns(3)
@@ -186,11 +243,15 @@ def _analysis(session):
         return
     _summary(snap)
     _evaluation(session, snap)
+    _row_decisions(snap, "analysis")
+
+
+def _row_decisions(snap, view):
     st.subheader("Row decisions")
     rows = snap.result.rows
     pages = (len(rows) + PAGE - 1) // PAGE
     page = st.number_input(
-        f"Page of {pages}", 1, pages, 1, key=f"b22_page_{snap.result.run_id}"
+        f"Page of {pages}", 1, pages, 1, key=f"b22_page_{view}_{snap.result.run_id}"
     )
     st.table(
         [

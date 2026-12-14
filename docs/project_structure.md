@@ -118,3 +118,7 @@ The [explanation contract](shap_explainability.md) lives in core/explanations.py
 Only app/ui.py imports Streamlit. Launch it as a script through the pinned Streamlit runner with the [verified profile](streamlit_application.md). app/session.py owns the per-session coordinator, typed snapshot and process-wide guard. app/audit.py owns versioned JSON Lines events under the Linux account home at .sentinelids/audit when private local storage passes its checks. The repository contains no journal or release key. app/artifacts.py remains unchanged. The existing alert, benchmark and export placeholders have no active adapter.
 
 tests/unit/test_block22.py covers generated fixtures, pinned AppTest interactions and platform-specific behavior. The two Block 22 verification notes are operator evidence outside the proposed tracked set. Keep transport inventories outside the checkout. No new runtime package, Streamlit configuration file, model or data directory is introduced.
+
+## Block 23 implementation note · 14 December 2026
+
+app/dashboard.py owns pure bounded prediction aggregation. app/ui.py remains the sole Streamlit importer in application source and renders the [dashboard](dashboard.md) with existing session and scoring contracts. tests/unit/test_dashboard.py covers pure aggregate boundaries; tests/unit/test_block23_ui.py exercises the pinned AppTest integration on existing synthetic fixtures. No new storage, dependency, data path or executable is introduced.
