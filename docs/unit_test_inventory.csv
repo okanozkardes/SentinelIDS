@@ -1,0 +1,25 @@
+test_file,expected_cases,count_provenance,components,related_requirements_not_acceptance,scope
+tests/unit/test_alerts.py,29,sandbox_collection_nonpinned,app/alerts,FR-04;FR-05;NFR-08,"Projection identity, threshold, bounds"
+tests/unit/test_block22.py,113,inferred_from_checkpoint_and_parameter_counts,app/session;app/ui;app/audit,FR-01;FR-03;FR-06;FR-07;FR-09;FR-10;FR-12;NFR-01;NFR-03;NFR-06;NFR-08;SR-01;SR-03;SR-04;SR-05;SR-06;SR-08,Coordinator and AppTest; mixed component and integration fixtures
+tests/unit/test_block23_ui.py,8,inferred_from_checkpoint_and_parameter_counts,app/ui;app/dashboard,FR-05;FR-12;NFR-03;NFR-08,Dashboard state and presentation; AppTest
+tests/unit/test_block24_ui.py,8,inferred_from_checkpoint_and_parameter_counts,app/ui;app/alerts,FR-04;FR-05;NFR-03;NFR-08,Alert state and presentation; AppTest
+tests/unit/test_block25_unit_contracts.py,19,sandbox_executed_nonpinned,core/metrics;core/integrity;app/audit;research/results,FR-08;FR-09;FR-12;NFR-03;SR-02;SR-04;SR-06,"Independent metric oracle, shape limits, audit identity, exclusive writer"
+tests/unit/test_contracts.py,2,sandbox_collection_nonpinned,core/contracts;package dependencies,FR-02;NFR-05;SR-08,Schema and import direction
+tests/unit/test_dashboard.py,35,sandbox_collection_nonpinned,app/dashboard,FR-05;NFR-01;NFR-08,"Counts, score bins and bounds"
+tests/unit/test_dataset.py,75,sandbox_collection_nonpinned,research/dataset,FR-02;NFR-04;SR-08,"Synthetic manifest, CSV, groups, partition identity"
+tests/unit/test_decision_tree.py,51,sandbox_collection_nonpinned,research/protocol;research/training,FR-08;NFR-04;SR-08,"DT registry, diagnostics, grouped validation, selection"
+tests/unit/test_detection_engine.py,70,sandbox_collection_nonpinned,core/scoring;core/validation,FR-03;FR-12;NFR-01;NFR-03;SR-01,"Bounded inference, alignment, atomic rejection and recovery"
+tests/unit/test_development.py,67,sandbox_collection_nonpinned,research/protocol;research/training,FR-08;NFR-02;NFR-04;SR-08,"LR registration, exact selection, fit and failure policy"
+tests/unit/test_development_cli.py,46,sandbox_collection_nonpinned,research/cli;research/results,FR-08;FR-09;NFR-02;NFR-04;SR-08,"Synthetic CLI, ledger provenance and completion"
+tests/unit/test_eda.py,27,sandbox_collection_nonpinned,research/eda,NFR-04;SR-08,"Training-only summaries, generated fixtures"
+tests/unit/test_explanations.py,123,sandbox_collection_nonpinned,core/explanations,FR-06;FR-07;NFR-01;NFR-08;SR-06,"Local/global SHAP, output, grouping, additivity, integrity"
+tests/unit/test_metrics.py,35,sandbox_collection_nonpinned,core/metrics,FR-08;FR-12;NFR-08,"Confusion counts, thresholds, AUC, undefined measures"
+tests/unit/test_persistence.py,111,sandbox_collection_nonpinned,core/integrity;core/bundles;app/artifacts;research/publish,FR-03;NFR-03;SR-02;SR-07,"Synthetic persistence, approval, integrity, fail-closed release"
+tests/unit/test_preprocessing.py,25,sandbox_collection_nonpinned,core/preprocessing,FR-02;NFR-04;SR-08,"Fitted transform, mapping, unknown categories"
+tests/unit/test_protocol.py,40,sandbox_collection_nonpinned,research/protocol,FR-08;NFR-04;SR-08,Group-fold membership and summaries
+tests/unit/test_random_forest.py,71,sandbox_collection_nonpinned,research/protocol;research/training,FR-08;NFR-04;SR-08,"RF registry, diagnostics, grouped validation"
+tests/unit/test_random_forest_cli.py,16,sandbox_collection_nonpinned,research/cli;research/results,FR-08;FR-09;NFR-02;NFR-04;SR-08,Synthetic RF CLI and ledger
+tests/unit/test_training.py,13,inferred_from_checkpoint_and_parameter_counts,research/training;core/preprocessing,FR-02;FR-08;NFR-04;SR-08,"Synthetic clone, grouped training and round-trip"
+tests/unit/test_training_loader.py,60,sandbox_collection_nonpinned,research/dataset,FR-02;NFR-04;SR-08,Training-only loader and partition access limits
+tests/unit/test_upload_validation.py,106,sandbox_collection_nonpinned,core/validation,FR-01;FR-02;NFR-01;SR-01;SR-06,"CSV admission, workload and labels"
+tests/unit/test_validation.py,49,sandbox_collection_nonpinned,core/validation,FR-01;FR-02;SR-01,Value and schema validation
