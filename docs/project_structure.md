@@ -112,3 +112,9 @@ The [detection engine](intrusion_detection_engine.md) keeps CSV parsing and immu
 ## Block 21 implementation note · 14 December 2026
 
 The [explanation contract](shap_explainability.md) lives in core/explanations.py. Its explain_local and explain_global functions consume the same DetectionEngine, ValidatedBatch and PredictionResult. Core scoring adds a private RF state digest at binding. Tests in tests/unit/test_explanations.py exercise pinned TreeExplainer on generated data and reject invalid inputs and outputs. There is no new dependency, storage root, model loader, application callback or command. Local verification notes stay outside the proposed tracked set.
+
+## Block 22 implementation note · 14 December 2026
+
+Only app/ui.py imports Streamlit. Launch it as a script through the pinned Streamlit runner with the [verified profile](streamlit_application.md). app/session.py owns the per-session coordinator, typed snapshot and process-wide guard. app/audit.py owns versioned JSON Lines events under the Linux account home at .sentinelids/audit when private local storage passes its checks. The repository contains no journal or release key. app/artifacts.py remains unchanged. The existing alert, benchmark and export placeholders have no active adapter.
+
+tests/unit/test_block22.py covers generated fixtures, pinned AppTest interactions and platform-specific behavior. The two Block 22 verification notes are operator evidence outside the proposed tracked set. Keep transport inventories outside the checkout. No new runtime package, Streamlit configuration file, model or data directory is introduced.
