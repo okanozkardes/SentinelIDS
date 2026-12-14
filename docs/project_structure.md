@@ -122,3 +122,7 @@ tests/unit/test_block22.py covers generated fixtures, pinned AppTest interaction
 ## Block 23 implementation note · 14 December 2026
 
 app/dashboard.py owns pure bounded prediction aggregation. app/ui.py remains the sole Streamlit importer in application source and renders the [dashboard](dashboard.md) with existing session and scoring contracts. tests/unit/test_dashboard.py covers pure aggregate boundaries; tests/unit/test_block23_ui.py exercises the pinned AppTest integration on existing synthetic fixtures. No new storage, dependency, data path or executable is introduced.
+
+## Block 24 implementation note · 14 December 2026
+
+app/alerts.py replaces the alert skeleton with a bounded pure projection, reusing dashboard.summarize for local prediction invariants. app/ui.py checks the existing session snapshot before rendering the Alerts view. tests/unit/test_alerts.py and tests/unit/test_block24_ui.py cover projection, reconciliation and synthetic AppTest review. No new dependency, storage path or application action is introduced. See [alerts.md](alerts.md).

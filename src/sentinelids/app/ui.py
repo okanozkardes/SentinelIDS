@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import streamlit as st
 
-from sentinelids.app import dashboard
+from sentinelids.app import alerts, dashboard
 from sentinelids.app.session import Coordinator, Selection, _check, _matches
 from sentinelids.core import contracts, explanations, scoring
 
@@ -166,7 +166,52 @@ def _dashboard(session):
     a.metric("Single CSV", "64 MiB")
     b.metric("Data rows", "100,000")
     c.metric("RF sample", "≤ 100")
-    st.caption("One active computation across all local tabs. Alerts are pending.")
+    st.caption("One active computation across all local tabs. Review attack indications in Alerts.")
+
+
+def _alerts(session):
+    snap = session.state.snapshot
+    if snap is None:
+        st.info("Analysis pending. No completed run or alert count is available.")
+        return
+    # Reconcile before rendering identities, counts, or individual records.
+    _check(snap)
+    if snap.selection != session.selection:
+        raise ValueError("alert-integrity")
+    records = alerts.derive(snap.result)
+    _identity(snap)
+    st.caption(REVIEW)
+    st.metric("Attack indications", f"{len(records):,}")
+    st.caption("One indication per predicted attack row. No automatic response or export.")
+    if not records:
+        st.info("Completed run with zero attack indications. This is not proof of safety.")
+        return
+    floor = st.slider(
+        "Minimum displayed attack score (%)", 0, 100, 0,
+        key=f"b22_alert_floor_{snap.result.run_id}",
+    )
+    st.caption("Display filter only; the model threshold and alert count do not change.")
+    visible = tuple(a for a in records if a.score >= floor / 100)
+    st.caption(f"Matching indications: {len(visible):,} of {len(records):,}")
+    if not visible:
+        st.info("No indications match this display filter.")
+        return
+    pages = (len(visible) + PAGE - 1) // PAGE
+    page = st.number_input(
+        f"Alert page of {pages}", 1, pages, 1,
+        key=f"b22_alert_page_{snap.result.run_id}_{floor}",
+    )
+    st.table(
+        [
+            {
+                "Row key": a.row_key,
+                "Attack score": f"{a.score:.8f}",
+                "Decision": "1 · Attack",
+            }
+            for a in visible[(page - 1) * PAGE : page * PAGE]
+        ],
+        hide_index=True,
+    )
 
 
 def _button(session, label, action, **kwargs):
@@ -438,7 +483,7 @@ def _render():
     elif view == "Analysis":
         _analysis(session)
     elif view == "Alerts":
-        st.info("Alert generation and review are pending. No alert count is available.")
+        _alerts(session)
     elif view == "Explain AI":
         _explain(session)
     elif view == "Benchmark":

@@ -259,3 +259,7 @@ ADR-01, ADR-02 and ADR-05 guide these components. ADR-03 and ADR-04 remain prere
 ## Block 23 implementation note · 14 December 2026
 
 The [current-run dashboard](dashboard.md) reads the existing checked session snapshot and adds fixed-size decision and score distributions, attack indication share, previously requested upload evaluation and paginated row decisions. No new inference, evaluation, audit write or persistence path is introduced. Alert and benchmark evidence remain pending; no production or whole-system approval is claimed.
+
+## Block 24 implementation note · 14 December 2026
+
+The [current-run alert projection](alerts.md) derives immutable records from checked binary predictions. Composite run/row/model-version keys, exact cardinality, current selection and row integrity are checked before display. Filtering and pagination are read-only and do not change decisions or the total alert count. No separate alert store or automatic response is introduced. The earlier pending-alert descriptions record prior block status. Conditional export (ADR-06), approved releases, SEC-13 and whole-system acceptance remain open.
