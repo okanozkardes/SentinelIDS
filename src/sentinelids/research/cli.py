@@ -202,6 +202,14 @@ def stage_engineering(root, folder):
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
+    if args and isinstance(args[0], str) and args[0].startswith("benchmark-"):
+        try:
+            from . import benchmark_ledger
+
+            return benchmark_ledger.dispatch(_root(), args)
+        except (Exception, KeyboardInterrupt):
+            print("B28 STOP. Retain incomplete evidence. No final access.")
+            return 1
     if args == ["persistence-preflight"]:
         try:
             persistence_preflight()
