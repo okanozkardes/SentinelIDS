@@ -108,3 +108,7 @@ See [model persistence](model_persistence.md). Shared records live in core/contr
 ## Block 20 implementation note · 14 December 2026
 
 The [detection engine](intrusion_detection_engine.md) keeps CSV parsing and immutable column storage in core/validation.py, prediction records in core/contracts.py and the fixture binding, scoring and explicit evaluation in core/scoring.py. Existing core/preprocessing.py and core/metrics.py supply transformation and measurement. Research imports the shared attack_scores function through research/training.py. Neither the application adapter nor research loaders supply models to this component. tests/unit/test_upload_validation.py and tests/unit/test_detection_engine.py use generated samples only. No new storage root, public file format, runtime dependency or executable entry point is introduced.
+
+## Block 21 implementation note · 14 December 2026
+
+The [explanation contract](shap_explainability.md) lives in core/explanations.py. Its explain_local and explain_global functions consume the same DetectionEngine, ValidatedBatch and PredictionResult. Core scoring adds a private RF state digest at binding. Tests in tests/unit/test_explanations.py exercise pinned TreeExplainer on generated data and reject invalid inputs and outputs. There is no new dependency, storage root, model loader, application callback or command. Local verification notes stay outside the proposed tracked set.

@@ -145,6 +145,34 @@ def _compatible(pipeline, model):
     return tuple(clf.classes_.tolist())
 
 
+def _forest_digest(pipeline):
+    """Detect fitted RF drift even when a selected score happens to agree.
+
+    Internal correlation only. Hash column origins and prediction/path state,
+    excluding process-specific addresses and padding in native node records.
+    """
+    pre, clf = pipeline.steps[0][1], pipeline.steps[1][1]
+    h = sha256()
+    for feature in pre.get_feature_mapping():
+        h.update(repr(feature).encode("utf-8"))
+    h.update(clf.classes_.tobytes())
+    for estimator in clf.estimators_:
+        tree = estimator.tree_
+        h.update(tree.node_count.to_bytes(8))
+        h.update(estimator.classes_.tobytes())
+        for values in (
+            tree.children_left,
+            tree.children_right,
+            tree.feature,
+            tree.threshold,
+            tree.missing_go_to_left,
+            tree.weighted_n_node_samples,
+            tree.value,
+        ):
+            h.update(values.tobytes())
+    return h.digest()
+
+
 def _decide(scores, threshold):
     cut = metrics.check_probability(threshold)
     return scores.astype(np.result_type(scores.dtype, np.float64), copy=False) >= cut
@@ -259,10 +287,17 @@ class DetectionEngine:
 
     _pipeline: Pipeline
     model: ModelReference
+    _rf_digest: bytes | None
 
     def __init__(self, pipeline: Pipeline, *, family: str):
         ref = _safe(CompatibilityError, "model-reference", _reference, family, uuid4())
         _safe(CompatibilityError, "pipeline", _compatible, pipeline, ref)
+        digest = (
+            _safe(CompatibilityError, "pipeline", _forest_digest, pipeline)
+            if family == "rf"
+            else None
+        )
+        object.__setattr__(self, "_rf_digest", digest)
         object.__setattr__(self, "_pipeline", pipeline)
         object.__setattr__(self, "model", ref)
 
