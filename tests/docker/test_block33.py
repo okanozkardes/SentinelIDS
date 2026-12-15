@@ -58,10 +58,19 @@ def test_deterministic_tar(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"NEVER_INCLUDE")
     p = root / "requirements.txt"
-    p.write_bytes(p.read_bytes().replace(b"\n", b"\r\n"))
-    assert (
-        original == ctx.archive(ctx.collect(root)) and b"NEVER_INCLUDE" not in original
-    )
+    # The source checkout may already use CRLF on Windows. Generate both
+    # fixtures from canonical LF bytes instead of introducing CRCRLF.
+    lf = ctx.canonical(p.read_bytes())
+    crlf = lf.replace(b"\n", b"\r\n")
+    assert b"\r" not in lf and crlf != lf
+    for raw in (lf, crlf):
+        p.write_bytes(raw)
+        assert original == ctx.archive(ctx.collect(root))
+    assert b"NEVER_INCLUDE" not in original
+    p.write_bytes(crlf.replace(b"\r\n", b"\r\r\n"))
+    with pytest.raises(RuntimeError, match="source drift requirements.txt"):
+        ctx.collect(root)
+    p.write_bytes(lf)
     with tarfile.open(fileobj=io.BytesIO(original)) as tar:
         assert sorted(files) == tar.getnames() and len(files) == 28
         assert all(f.isfile() and f.mode == 0o444 and f.mtime == 0 for f in tar)

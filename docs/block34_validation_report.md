@@ -88,3 +88,12 @@ The first command rendered a single service with UID/GID 10001, read-only root, 
 ## Decision
 
 Local implementation evidence is available. **Block 34 remains open** until the operator verifies the Windows integration and reviews the [three hosted jobs for the exact integration commit](block34_hosted_verification.md). SEC-10/11 remain partial. SEC-13 OPEN. Windows private audit storage unverified. Production loading and export disabled. Release BLOCKED. No independent approval, release, publication or later-block work.
+
+
+## Revision 1: hosted Windows fixture correction
+
+The operator reported that the first hosted run for commit `90c67dec303bfeb5e05957ea2db84eef8bee0cf3` showed green Linux and audit jobs, but Windows failed: 1,504 collected, 1,501 passed, one failed, two documented Docker platform skips, no errors or deselections. The failure was `tests/docker/test_block33.py::test_deterministic_tar`, `RuntimeError: source drift requirements.txt`. The complete hosted run identity and detailed Linux/audit evidence remain to be recorded; green job icons alone are not acceptance.
+
+The original test replaced every LF with CRLF in a cloned requirements file, including when the source already had CRLF. This created CRCRLF and correctly triggered the unchanged context integrity check. The diagnosis was reproduced with the actual context builder and synthetic reviewed sources under LF and CRLF inputs. The revised case constructs both fixtures from canonical LF, checks the same deterministic tar bytes for both, preserves the private-file exclusion assertion, and explicitly checks that malformed CRCRLF is rejected. No test is deleted, skipped or deselected in the hosted suite; the collection remains 1,504. No production code, Docker recipe, pins, context hash, CI policy or scientific evidence changes.
+
+The revision installer runs the corrected case in a disposable copy of the verified project, with an LF and a CRLF source checkout, before committing these two files. Hosted jobs for the new exact commit must all pass and their detailed evidence must be reviewed. Prior failures remain recorded. No release approval is implied. SEC-13 OPEN; production model loading and export disabled; Windows private audit storage unverified; release BLOCKED.
