@@ -1,0 +1,66 @@
+name: "SentinelIDS CI"
+"on":
+  push:
+    branches:
+      - "main"
+  pull_request:
+    branches:
+      - "main"
+  workflow_dispatch: {}
+permissions:
+  contents: "read"
+concurrency:
+  group: "sentinelids-ci-${{ github.event_name }}-${{ github.ref }}"
+  cancel-in-progress: true
+jobs:
+  linux:
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 30
+    steps:
+      -
+        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      -
+        uses: "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"
+        with:
+          python-version: "3.12.16"
+          architecture: "x64"
+          check-latest: false
+      -
+        name: "Verify, lint, build and test"
+        shell: "bash"
+        run: "python -I -B -X utf8 ci/run.py verify"
+  windows:
+    runs-on: "windows-2025"
+    timeout-minutes: 30
+    steps:
+      -
+        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      -
+        name: "Verify Windows CPython 3.12.16 archive and run full checks"
+        shell: "pwsh"
+        run: "./ci/windows.ps1"
+  audit:
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 12
+    steps:
+      -
+        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      -
+        uses: "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"
+        with:
+          python-version: "3.12.16"
+          architecture: "x64"
+          check-latest: false
+      -
+        name: "Audit all 73 pins against PyPI"
+        shell: "bash"
+        run: "python -I -B -X utf8 ci/run.py audit"
