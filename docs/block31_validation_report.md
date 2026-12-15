@@ -1,0 +1,6 @@
+# Block 31 — Monochrome revision validation
+
+- Original Windows installation: operator console reports 130 base blobs and 73 pins verified, 9 focused tests passed, 24 fresh renders and exact chart data verified, and 21 additive paths installed without staging. Original figures were not monochrome; that is a book-template compliance defect, not a numerical result defect.
+- Revision: black/white/grayscale only, black outlines, hatches, markers and line styles; confusion matrices rearranged into a two-by-two layout with a shared grayscale legend. Source chart data and all numerical results unchanged. PNG 300 dpi at source size; SVG/PDF retained. Font size 14 pt in source artwork (verify final sizing in B5 layout).
+- Revision authoring environment: Matplotlib 3.10.8; 11 focused tests and Python compileall; all 8 PNGs achromatic by channel comparison, all 8 SVG style hex colors achromatic, all 8 PDF rasterizations achromatic; visual review of all 8 rendered PDF previews. Windows pinned Matplotlib 3.11.2, Ruff and revision installation remain pending. No cross-platform pixel/byte identity claim.
+- No full regression rerun or raw data access, model training, threshold adjustment or new experiment. No production release or export. SEC-13 OPEN; Windows audit permissions unverified; release blocked; existing scientific limitations retained.
