@@ -20,5 +20,7 @@
     "explainability",
     "UNSW-NB15",
     "reproducibility"
-  ]
+  ],
+  "doi": "10.5281/zenodo.25221792",
+  "date-released": "2026-12-15"
 }

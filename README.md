@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/okanozkardes/SentinelIDS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/okanozkardes/SentinelIDS/actions/workflows/ci.yml)
 
-**Development status:** academic source archive v1.0.0 candidate; production release blocked. Production model loading and application export are disabled. This is not an operational IDS, an approved security product or a live packet monitor.
+**Development status:** academic source archive v1.0.0 published; production release blocked. Production model loading and application export are disabled. This is not an operational IDS, an approved security product or a live packet monitor.
 
 SentinelIDS combines a controlled comparison of Logistic Regression (LR), Decision Tree (DT) and Random Forest (RF) on the prepared UNSW-NB15 dataset with a local Streamlit interface and bounded RF SHAP explanations. The implementation separates offline research from the operator interface. Its contribution is the integrated engineering and documented evaluation workflow, not a new classifier or a claim of superiority over published systems.
 
@@ -38,7 +38,7 @@ See [architecture](docs/architecture.md), [design decisions](docs/architecture_d
 
 ## Quick start: safe engineering checks
 
-Use an authorized checkout on a trusted Windows or Linux x64 host, CPython **3.12.16**, and a normal user account. Work from the repository root. Do not place private datasets, artifacts or audit records in a shared checkout or container. Consult the actual repository visibility and release record; this document does not certify publication.
+Use an authorized checkout on a trusted Windows or Linux x64 host, CPython **3.12.16**, and a normal user account. Work from the repository root. Do not place private datasets, artifacts or audit records in a shared checkout or container. The limited academic source release is public; see the publication record below.
 
 The CI verifier provisions temporary environments using the reviewed wheel locks, verifies all 73 project pins, runs lint and compilation, builds an ephemeral Python wheel and runs the synthetic suite. No dataset or trained model is required. On Windows, the following assumes the existing verified project virtual environment; on Linux, `python` must resolve to the reviewed CPython 3.12.16 interpreter.
 
@@ -122,8 +122,8 @@ Use only authorized offline research and synthetic engineering tests. Do not ing
 
 ## Citation, licence and availability
 
-Project: SentinelIDS, Department of Computer Engineering, Gazi University. The [software citation metadata](CITATION.cff) identifies the software; cite a specific reviewed Git commit with the corresponding evidence documents. Chapter authorship, final bibliographic metadata and permitted AI assistance must be confirmed by the author and instructor. The software archive version is v1.0.0 (not a production package version). The Python package retains its development metadata. Verify the actual tag and Zenodo record before citing them. No final chapter citation or DOI is asserted here.
+Project: SentinelIDS, Department of Computer Engineering, Gazi University. The [software citation metadata](CITATION.cff) identifies the software; cite a specific reviewed Git commit with the corresponding evidence documents. Chapter authorship, final bibliographic metadata and permitted AI assistance must be confirmed by the author and instructor. The software archive version is v1.0.0 (not a production package version). The Python package retains its development metadata. Cite the [v1.0.0 academic source release](https://github.com/okanozkardes/SentinelIDS/releases/tag/v1.0.0) at commit `2ccb829e2591b9251ccdc8937a9d1a1f48de753b`, archived on Zenodo as [DOI 10.5281/zenodo.25221792](https://doi.org/10.5281/zenodo.25221792). The DOI identifies the software version, not a published book chapter. See [publication verification](docs/block38_publication_closure.md).
 
 Original software and associated documentation for which the copyright holder has licensing authority are provided under the [MIT License](LICENSE). Third-party material, dependencies and UNSW-NB15 retain their own terms; see [third-party notices](THIRD_PARTY_NOTICES.md) and the [licence review](docs/block36_license_review.md). The software licence is not a grant of dataset or model redistribution rights.
 
-**Production release BLOCKED.** The operator has approved a narrowly scoped academic source-only distribution, conditional on the candidate checks in [the scope decision](docs/block37_academic_scope.md). SEC-13 remains OPEN. This text is not evidence that a public release or DOI exists. The chapter reference list and AI-use declaration remain subject to author/instructor review.
+**Production release BLOCKED.** The operator has approved a narrowly scoped academic source-only distribution, under [the scope decision](docs/block37_academic_scope.md). SEC-13 remains OPEN. The academic source release is not production approval. The chapter reference list and AI-use declaration remain subject to author/instructor review.
