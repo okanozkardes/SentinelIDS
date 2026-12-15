@@ -122,6 +122,8 @@ Use only authorized offline research and synthetic engineering tests. Do not ing
 
 ## Citation, licence and availability
 
-Project: SentinelIDS, Department of Computer Engineering, Gazi University. Cite a specific reviewed commit and the corresponding evidence documents for internal academic review. Chapter authorship, final bibliographic metadata and permitted AI assistance must be confirmed by the author and instructor. No final chapter citation, tagged release or Zenodo DOI has been issued in the documented project scope. A software licence and CITATION.cff are planned separately; do not infer permission to redistribute from repository access. Third-party software and the dataset retain their own terms.
+Project: SentinelIDS, Department of Computer Engineering, Gazi University. The [software citation metadata](CITATION.cff) identifies the software; cite a specific reviewed Git commit with the corresponding evidence documents. Chapter authorship, final bibliographic metadata and permitted AI assistance must be confirmed by the author and instructor. No final chapter citation, tagged release or Zenodo DOI has been issued in the documented project scope.
+
+Original software and associated documentation for which the copyright holder has licensing authority are provided under the [MIT License](LICENSE). Third-party material, dependencies and UNSW-NB15 retain their own terms; see [third-party notices](THIRD_PARTY_NOTICES.md) and the [licence review](docs/block36_license_review.md). The software licence is not a grant of dataset or model redistribution rights.
 
 **Release BLOCKED.** Public availability, the final reference list and DOI require separate approval; no placeholder DOI or release claim is used here.

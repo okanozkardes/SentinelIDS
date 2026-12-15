@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the reviewed Git commit together with this metadata."
+title: SentinelIDS
+type: software
+authors:
+  - family-names: "Özkardeş"
+    given-names: Okan
+    affiliation: Gazi University
+license: MIT
+repository-code: "https://github.com/okanozkardes/SentinelIDS"
