@@ -1,10 +1,24 @@
-cff-version: 1.2.0
-message: "If you use this software, please cite the reviewed Git commit together with this metadata."
-title: SentinelIDS
-type: software
-authors:
-  - family-names: "Özkardeş"
-    given-names: Okan
-    affiliation: Gazi University
-license: MIT
-repository-code: "https://github.com/okanozkardes/SentinelIDS"
+{
+  "cff-version": "1.2.0",
+  "message": "If you use this software, cite the verified academic source release or reviewed Git commit.",
+  "title": "SentinelIDS",
+  "type": "software",
+  "authors": [
+    {
+      "family-names": "Özkardeş",
+      "given-names": "Okan",
+      "affiliation": "Gazi University"
+    }
+  ],
+  "license": "MIT",
+  "repository-code": "https://github.com/okanozkardes/SentinelIDS",
+  "version": "1.0.0",
+  "abstract": "Academic offline network-flow intrusion detection research prototype with a controlled LR, DT and RF benchmark and restricted local explanation interface. Source-only research archive; not approved for production use. No datasets or trained models included.",
+  "keywords": [
+    "network intrusion detection",
+    "machine learning",
+    "explainability",
+    "UNSW-NB15",
+    "reproducibility"
+  ]
+}

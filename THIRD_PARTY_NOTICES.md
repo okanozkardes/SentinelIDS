@@ -12,4 +12,4 @@ The exact 73 project dependency pins are listed in [requirements.txt](requiremen
 
 ## Release status
 
-SEC-13 OPEN; production model loading and export disabled; Windows private audit storage unverified; release BLOCKED. No public release, model or dataset redistribution, or Zenodo deposit is authorized by this file.
+SEC-13 OPEN; production model loading and export disabled; Windows private audit storage unverified; production release BLOCKED. See the [academic source-only scope decision](docs/block37_academic_scope.md). No model, dataset, packaged dependency or image redistribution is authorized. Public source availability and DOI must be verified separately.
