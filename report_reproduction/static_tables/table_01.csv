@@ -6,7 +6,7 @@ Ref./year,Method,Dataset/task,Reported result,Caveat
 "[23]
 2024",Ensemble,UNSW-NB15 binary,Acc. 97.80%; recall 98.26% (Tables 9–11),Threshold rules differ; row identity unverified
 "[25]
-2026",Hybrid,UNSW-NB15,"Validation F1 .9669 (n=21,918; Table 5/Fig. 6)","82,332-row test result unverified"
+2026",Hybrid,UNSW-NB15,F1 .9669 (Table 5/Fig. 5); same rounded F1 from Fig. 6,Test/validation attribution unclear
 "[27]
 2024",SHAP/LIME,RoEduNet-SIMARGL2021; CICIDS-2017; NSL-KDD,Local/global XAI,Different data/task
 "[29]

@@ -51,6 +51,11 @@ def main():
     for path in (ROOT/'diagrams').glob('*.png'):shutil.copyfile(path,out/'figures'/path.name)
     import matplotlib,numpy
     report={'scope':'Offline reproduction of reported numerical tables and chart rendering from public aggregates. Other tables and diagrams are copied, not experimentally regenerated.','regenerated_numeric_tables':[12,13,14],'exported_static_tables':[i for i in range(1,18) if i not in computed],'regenerated_experimental_figures':8,'copied_architecture_diagrams':2,'training_or_test_access':False,'python':sys.version,'matplotlib':matplotlib.__version__,'numpy':numpy.__version__}
+    import subprocess
+    calculated=json.loads(subprocess.check_output([sys.executable,'-I','-B',str(ROOT/'conditional_sign_test.py')]))
+    if calculated!=json.loads((ROOT/'conditional_sign_results.json').read_text(encoding='utf-8')):
+        raise ValueError('Conditional sensitivity results mismatch')
+    (out/'conditional_sign_results.json').write_text(json.dumps(calculated,indent=2)+'\n',encoding='utf-8')
     (out/'verification.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
     print('PASS 3 numerical tables match exactly; 14 static tables exported; 8 charts rendered; 2 diagrams copied')
 if __name__=='__main__':main()

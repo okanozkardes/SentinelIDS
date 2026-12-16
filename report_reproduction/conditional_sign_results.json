@@ -1,0 +1,47 @@
+{
+  "scope": "Exploratory conditional calculation; i.i.d. seed-pair model not established; no network-level inference",
+  "contrasts": [
+    {
+      "contrast": "RF-LR",
+      "n": 10,
+      "positive": 10,
+      "mean_pp": 4.243770723929713,
+      "median_pp": 4.2404052002714305,
+      "conditional_two_sided_p": 0.001953125,
+      "conditional_holm_p": 0.005859375,
+      "conditional_median_interval_pp": [
+        4.182828402071836,
+        4.3261177813104235
+      ],
+      "conditional_coverage_at_least": 0.978515625
+    },
+    {
+      "contrast": "RF-DT",
+      "n": 10,
+      "positive": 10,
+      "mean_pp": 2.052810329311958,
+      "median_pp": 2.0670757272339246,
+      "conditional_two_sided_p": 0.001953125,
+      "conditional_holm_p": 0.005859375,
+      "conditional_median_interval_pp": [
+        1.9881256764858635,
+        2.1146568487395268
+      ],
+      "conditional_coverage_at_least": 0.978515625
+    },
+    {
+      "contrast": "DT-LR",
+      "n": 10,
+      "positive": 10,
+      "mean_pp": 2.190960394617755,
+      "median_pp": 2.1984096924059173,
+      "conditional_two_sided_p": 0.001953125,
+      "conditional_holm_p": 0.005859375,
+      "conditional_median_interval_pp": [
+        2.1680165656182915,
+        2.2114609325708967
+      ],
+      "conditional_coverage_at_least": 0.978515625
+    }
+  ]
+}
