@@ -1,0 +1,4 @@
+Selected model,Effective principal parameters,Cut
+LR02,"alpha=0.1; L2, lbfgs; max_iter=2000; tol=1e-4",0.50
+DT02,Gini; best splitter; max_depth=12; min_samples_leaf=1,0.40
+RF03,50 trees; Gini; max_depth=24; sqrt features; bootstrap; one worker,0.50

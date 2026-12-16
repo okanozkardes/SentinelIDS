@@ -1,0 +1,4 @@
+Non-functional requirement,Description
+NFR-01–03,Bounded workloads; documented costs; reliability
+NFR-04–06,Reproducibility; maintainability; task-oriented usability
+NFR-07–09,Portability; transparency; responsiveness

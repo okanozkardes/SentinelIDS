@@ -1,0 +1,12 @@
+Challenge,Type,How addressed / Future direction
+Overlapping vectors,Data,Preserve split; assess independent cohorts later
+Historical provenance,Data,Fresh publisher observation; v1.2; no independent custody
+Leakage control,Technical,Grouped training folds; pre-score freeze
+Model admission,Security,Integrity checks; production disabled
+Windows audit storage,Operational,Keep SEC-13 open; independent permission review
+CRLF fixtures,Technical,Corrected tests without weakening integrity
+Docker compatibility,Technical,Non-root imports and manifest/config identity corrected
+False alerts,Research,Report FPR; independent future evaluation
+SHAP overhead,Technical,Separate requests; optimise in future protocol
+Peak RSS / inference,Method,Unavailable RSS; descriptive comparisons
+Rights and replication,Legal / research,Source-only archive; independent replication outstanding

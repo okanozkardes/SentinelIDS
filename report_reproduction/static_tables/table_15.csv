@@ -1,0 +1,16 @@
+ID,Scope,Disposition
+SEC-01,Input format,PASS
+SEC-02,Header/schema,PASS
+SEC-03,Invalid values,PASS
+SEC-04,Input limits/recovery,PASS
+SEC-05,Model integrity/admission,PARTIAL
+SEC-06,Audit traceability,PARTIAL
+SEC-07,Safe errors,PASS
+SEC-08,Distribution review,PARTIAL
+SEC-09,Dependency scan,PASS
+SEC-10,Local listener,PARTIAL
+SEC-11,External transfer,PARTIAL
+SEC-12,Workload/audit bounds,PARTIAL
+SEC-13,Protected storage/privilege,OPEN
+SEC-14,Experimental integrity,PARTIAL
+SEC-15,Conditional export,COND-N/A

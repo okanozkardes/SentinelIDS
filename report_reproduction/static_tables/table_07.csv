@@ -1,0 +1,6 @@
+Phase,Activities,Deliverable,Duration
+P1,"Research, STRIDE, requirements",Catalogue and specification,Not measured
+P2,"Architecture, environment, dataset/EDA",Design and validated inputs,Not measured
+P3,"Preprocessing, LR/DT/RF, persistence, UI/XAI",Research prototype,Not measured
+P4,"Unit, integration, security tests",Regression evidence,Not measured
+P5,"Benchmark, charts, Docker, CI, release",Aggregate results and DOI,Not measured

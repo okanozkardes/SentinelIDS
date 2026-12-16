@@ -1,0 +1,17 @@
+Ref./year,Method,Dataset/task,Reported result,Caveat
+"[26]
+2026",RF + SHAP,"UNSW-NB15; 10 classes (35,069 records)","Acc. 88%; weighted F1 .87; macro F1 .66 (p. 1804, Fig. 3)",Not binary F1; split unclear
+"[18]
+2024",Classical ML,UNSW-NB15 binary,RF acc. 90.39% (Table 3),"Custom 70/15/15; RF test n=16,467"
+"[23]
+2024",Ensemble,UNSW-NB15 binary,Acc. 97.80%; recall 98.26% (Tables 9–11),Threshold rules differ; row identity unverified
+"[25]
+2026",Hybrid,UNSW-NB15,"Validation F1 .9669 (n=21,918; Table 5/Fig. 6)","82,332-row test result unverified"
+"[27]
+2024",SHAP/LIME,RoEduNet-SIMARGL2021; CICIDS-2017; NSL-KDD,Local/global XAI,Different data/task
+"[29]
+2025",XGBoost + XAI,Portmap; top 10 features,Acc. 98.125%; F1 98.120% (Table 7),Attack-specific task
+"[30]
+2025",RF/XGBoost + XAI,NSL-KDD; UNSW,Interactive analysis,"UNSW Fig. 6: PR curves, not ROC"
+"This work
+2026",LR/DT/RF + SHAP,Prepared UNSW binary,RF F1 89.21%; FPR 27.53%,Fixed offline cohort

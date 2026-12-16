@@ -1,0 +1,10 @@
+Metric,Definition
+Accuracy,(TP + TN) / (TP + TN + FP + FN)
+Precision,TP / (TP + FP)
+Recall,TP / (TP + FN)
+Attack F1 (primary),2TP / (2TP + FP + FN)
+FPR,FP / (FP + TN)
+FNR,FN / (FN + TP)
+ROC-AUC,Area under the score-based ROC curve
+Throughput,"Uncompressed bytes counted during serialisation / 1,048,576"
+Size (MiB),"Uncompressed counting-sink bytes / 1,048,576"

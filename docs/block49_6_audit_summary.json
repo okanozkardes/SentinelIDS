@@ -1,0 +1,31 @@
+{
+  "SEC-13": "OPEN",
+  "archive_sha256": "5f7ee868c2b0e0eb696513c9e146fbf15404d067faba02858ac140eeb46e69aa",
+  "bandit_findings": 23,
+  "bandit_severity": {
+    "LOW": 17,
+    "MEDIUM": 6
+  },
+  "coverage": "COMPLETED_SUITE_PASSED",
+  "coverage_summary": {
+    "branch_percent": 90.625,
+    "branches": 1056,
+    "combined_percent": 93.81217668125745,
+    "covered_branches": 957,
+    "covered_lines": 3758,
+    "line_percent": 94.65994962216625,
+    "module_count": 32,
+    "scope": "All src/sentinelids Python modules; parent pytest process only; subprocess execution not measured",
+    "statements": 3970,
+    "suite_passed": true
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "production_release": "BLOCKED",
+  "python": "3.12.16 (main, Dec 11 2026, 14:20:29) [MSC v.1944 64 bit (AMD64)]",
+  "revision": "2ccb829e2591b9251ccdc8937a9d1a1f48de753b",
+  "sast": "COMPLETED_REVIEW_REQUIRED",
+  "sast_files": 52,
+  "source_origin": "Archived public v1.0.0 snapshot, not working tree",
+  "status": "EVIDENCE_COLLECTED_REVIEW_REQUIRED",
+  "utc": "20261215_094402_086783Z"
+}

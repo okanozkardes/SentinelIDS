@@ -1,0 +1,6 @@
+Functional requirement,Description
+FR-01–03,"CSV admission; preprocessing; verified LR, DT, RF classification"
+FR-04–05,Prediction-linked alerts; local dashboard
+FR-06–07,Local and sampled global RF SHAP
+FR-08–10,Separate benchmark; audit/provenance; benchmark view
+FR-11–12,Conditional export (disabled); explicit labelled evaluation

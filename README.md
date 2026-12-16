@@ -127,3 +127,7 @@ Project: SentinelIDS, Department of Computer Engineering, Gazi University. The [
 Original software and associated documentation for which the copyright holder has licensing authority are provided under the [MIT License](LICENSE). Third-party material, dependencies and UNSW-NB15 retain their own terms; see [third-party notices](THIRD_PARTY_NOTICES.md) and the [licence review](docs/block36_license_review.md). The software licence is not a grant of dataset or model redistribution rights.
 
 **Production release BLOCKED.** The operator has approved a narrowly scoped academic source-only distribution, under [the scope decision](docs/block37_academic_scope.md). SEC-13 remains OPEN. The academic source release is not production approval. The chapter reference list and AI-use declaration remain subject to author/instructor review.
+
+## Manuscript report reproduction supplement
+
+See [offline report-output reproduction](report_reproduction/README.md) and the [Windows SAST and coverage review](docs/block49_6_security_review.md). This post-release material is not part of the v1.0.0 DOI archive. It does not establish independent experimental replication or production approval.

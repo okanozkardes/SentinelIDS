@@ -1,0 +1,7 @@
+Threat,Assets,Risk,Control / residual
+T01 Spoofing,"A02, A05",Misrepresented identity,Run IDs and provenance; no authentication
+T02 Tampering,"A01, A03–05",Artefact/data changes,"Validation, digests and isolation; trusted references needed"
+T03 Repudiation,A05,Insufficient records,Minimised audit; no non-repudiation
+T04 Disclosure,"A02, A04–05",Sensitive outputs,"Local-only scope, redaction, publication exclusions"
+T05 Denial of service,"A04, A06",Excessive workload,Input and explanation bounds; no availability guarantee
+T06 Elevation,"A03, A06",Untrusted artefacts,"Restricted admission, least privilege, dependency scans"

@@ -1,0 +1,7 @@
+Item,Specification
+CPU / GPU,"AMD Ryzen 5 7520U; CPU-only; 4 cores, 8 logical CPUs"
+RAM / storage,"7,773,351,936 bytes host RAM (~7.24 GiB); peak RSS unavailable; disk capacity not measured"
+OS,Windows 11 Home x64; build 10.0.26300
+Runtime,Python 3.12.16; numerical versions in Table X.6
+Parallelism,One worker and numerical thread; fixed order
+Network setup,Offline prepared-flow classification; no live traffic

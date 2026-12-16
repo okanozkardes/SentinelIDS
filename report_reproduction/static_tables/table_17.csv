@@ -1,0 +1,9 @@
+Item,Value
+Repository,https://github.com/okanozkardes/SentinelIDS
+Release tag / commit,"v1.0.0
+2ccb829e2591b9251ccdc8937a9d1a1f48de753b"
+Archive DOI,10.5281/zenodo.25221792
+Licence,MIT (original software)
+Dataset,UNSW-NB15 prepared split; academic use under provider terms
+Report-output reproduction,python -I -B report_reproduction/reproduce_report.py ../SentinelIDS-rendered-report
+Full experiment reproduction,Not independently established; authorised data and private prerequisites required

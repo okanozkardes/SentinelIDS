@@ -1,0 +1,17 @@
+Layer,Technology,Version,Justification
+Runtime,Python,3.12.16,Shared runtime
+Tables,pandas,3.1.2,Typed flow data
+Arrays,NumPy / SciPy,2.5.5 / 1.18.1,Numerical processing
+ML,scikit-learn,1.10.0,Fitted pipelines
+Persistence,joblib,1.6.0,Controlled round trips
+XAI,SHAP,0.54.1,RF attribution
+UI,Streamlit,1.68.0,Local views
+Plots,Matplotlib,3.11.2 (pin); 3.10.8 (static render),Monochrome figures
+Integrity,hashlib,stdlib,SHA-256
+Tests,pytest,9.2.0,Regression
+Lint,Ruff,0.17.7,Code checks
+Audit,pip-audit,2.10.1,Known advisories
+Storage,CSV / JSON(L),formats,Inspectable records
+CI,GitHub Actions,SHA-pinned,Windows/Linux
+Container,Docker engine,29.10.1,Local runtime
+Archive,Zenodo,Software v1.0.0,Source DOI

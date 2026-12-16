@@ -1,0 +1,10 @@
+Security requirement,Scope,Verification
+SR-01,CSV validation,SEC-01–03
+SR-02,Trusted model admission,SEC-05
+SR-03,Local-only exposure,SEC-10
+SR-04,Traceable audit,SEC-06
+SR-05,Confidentiality / publication,"SEC-07, 08, 11"
+SR-06,Bounded workload and audit,"SEC-04, 12"
+SR-07,Least privilege / dependencies,"SEC-09, 13"
+SR-08,Experimental integrity,SEC-14
+SR-09,Conditional export,SEC-15
