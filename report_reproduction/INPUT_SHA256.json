@@ -1,7 +1,7 @@
 {
   ".gitattributes": "c089985639038cc07dc37c07a8d0d543df7ddf9b1873a948000494a6e230530d",
   "LICENSE": "db7dda9785f709522a71a18e6b554a465396283550db69f884fe1b347211fdcf",
-  "README.md": "bf297be0d939e4d3e5eb01e66b9ccb154cf65ed63a74350dcda307ff9ae98979",
+  "README.md": "d5da41254d3b0c0ea9e33a17f2c0d635ebe813be4d393d23ae1f6006ab0afe3d",
   "benchmarks/chart_data.json": "d3131f25ea51a5445b9f7fa597adae152eebb225a7398f98d27e710c3dcdc8cb",
   "benchmarks/statistics_summary.json": "1ccd39a8bd5d1ecf4fa9853d1c9a05346a7e31a48549d65a7ad742e72aa845a5",
   "conditional_sign_results.json": "932d3e3baa7127dcb7faf6d8f9c31c767671814cb04580df488234d5718cdc80",
@@ -28,6 +28,6 @@
   "static_tables/table_14.csv": "52fbbc9fb6582020cc697f3e44a3d76719c57f35609c62acb49f7c2707a30bdf",
   "static_tables/table_15.csv": "581b6408245f2ccacb7af364f4d3545da128642135c6d2712b46b1639999925a",
   "static_tables/table_16.csv": "fd9784b4d332167d97b54adb6a5e34a3848b8f8bc15743b65bbde65ab1aaf3b1",
-  "static_tables/table_17.csv": "fb20dc79544456e8f6ce1f67da92b66a9769e0722b431a2a3856b3433772c97d",
+  "static_tables/table_17.csv": "ff7299b612a47fa5f69c862da2756fbfe4056d098057c2372477360e693db0b6",
   "tools/block31_figures.py": "9c810df03526d17646037a715d94f7cf71e602741371b4de0aa40522b48ed2c4"
 }

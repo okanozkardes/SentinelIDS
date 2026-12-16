@@ -12,7 +12,7 @@
   ],
   "license": "MIT",
   "repository-code": "https://github.com/okanozkardes/SentinelIDS",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "abstract": "Academic offline network-flow intrusion detection research prototype with a controlled LR, DT and RF benchmark and restricted local explanation interface. Source-only research archive; not approved for production use. No datasets or trained models included.",
   "keywords": [
     "network intrusion detection",
@@ -21,6 +21,6 @@
     "UNSW-NB15",
     "reproducibility"
   ],
-  "doi": "10.5281/zenodo.25221792",
+  "doi": "10.5281/zenodo.25265501",
   "date-released": "2026-12-15"
 }

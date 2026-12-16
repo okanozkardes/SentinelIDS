@@ -1,5 +1,5 @@
-# Manuscript report reproduction supplement — v1.0.1
-The designated version is v1.0.1, DOI 10.5281/zenodo.25263824. The original v1.0.0 tag and DOI (10.5281/zenodo.25221792) identify the fixed experimental archive. The new DOI was reserved by the author; availability must be verified after publication.
+# Manuscript report reproduction supplement — v1.0.2
+The designated version is v1.0.2, DOI 10.5281/zenodo.25265501. The original v1.0.0 tag and DOI (10.5281/zenodo.25221792) identify the fixed experimental archive. Prior report supplement: v1.0.1 (10.5281/zenodo.25263824). This version adds the literature evidence under docs/literature_evidence; verify publication before citing.
 From the repository root, using the pinned project environment:
 ```
 python -I -B report_reproduction/reproduce_report.py ../SentinelIDS-rendered-report
